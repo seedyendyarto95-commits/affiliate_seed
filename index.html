@@ -347,6 +347,13 @@
                 </span>
                 <span id="navTiktokBadge" class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[9.5px] font-bold">Demo</span>
             </button>
+            <button onclick="switchView('calendar')" data-nav="calendar" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-[13px] font-semibold transition">
+                <span class="flex items-center gap-2.5">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    <span>Kalender 7 Hari</span>
+                </span>
+                <span id="navCalendarBadge" class="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-100 text-brand-700 text-[10px] font-bold flex items-center justify-center">0</span>
+            </button>
         </nav>
 
         <!-- Maskot Bawah -->
@@ -520,8 +527,14 @@
                     <button type="button" onclick="document.getElementById('fileInput').click()" title="Upload foto atau video produk" class="w-10 h-10 rounded-2xl btn-violet-grad text-white shadow-btn flex items-center justify-center flex-shrink-0 transition active:scale-95">
                         <i data-lucide="paperclip" class="w-4 h-4"></i>
                     </button>
+                    <button id="micBtn" type="button" onclick="toggleVoiceInput()" title="Input Suara (Bicara)" class="w-10 h-10 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 flex items-center justify-center flex-shrink-0 transition active:scale-95">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                    </button>
                     <input id="chatInput" type="text" placeholder="Kirim foto/video produk ke Maya — tim AI langsung kerja otomatis..." class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-[13px] text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-200 focus:bg-white transition">
-                    <button type="submit" class="w-10 h-10 rounded-2xl btn-violet-grad text-white shadow-btn flex items-center justify-center flex-shrink-0 transition active:scale-95">
+                    <button id="stopGenBtn" type="button" onclick="stopGeneration()" title="Hentikan jawaban AI" class="hidden w-10 h-10 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white shadow-sm flex items-center justify-center flex-shrink-0 transition active:scale-95">
+                        <i data-lucide="square" class="w-4 h-4 fill-white"></i>
+                    </button>
+                    <button id="sendBtn" type="submit" class="w-10 h-10 rounded-2xl btn-violet-grad text-white shadow-btn flex items-center justify-center flex-shrink-0 transition active:scale-95">
                         <i data-lucide="send" class="w-4 h-4"></i>
                     </button>
                 </form>
@@ -669,12 +682,32 @@
                 </div>
 
                 <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <h3 class="text-sm font-extrabold text-ink">Sesi Login Akun</h3>
-                            <p id="sessionStatusText" class="text-xs text-muted mt-0.5">Belum login (mode tamu lokal).</p>
-                        </div>
-                        <button onclick="openLoginModal()" class="py-2 px-3.5 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold">Login / Ganti</button>
+                    <h3 class="text-sm font-extrabold text-ink">API Key TikTok (Shop / Display API)</h3>
+                    <p class="text-xs text-muted">Simpan <strong>Client Key / API Key TikTok</strong> di browser ini untuk persiapan integrasi. Karena GitHub Pages bersifat statis, pemanggilan API resmi tetap disarankan lewat URL backend/proxy agar Client Secret aman dan bebas CORS.</p>
+                    <input id="tiktokApiKeyInput" type="password" placeholder="Client Key / API Key TikTok..." class="w-full px-4 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand-200">
+                    <input id="tiktokApiSecretInput" type="password" placeholder="Client Secret / Access Token (opsional)" class="w-full px-4 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand-200">
+                    <input id="tiktokProxyUrlInput" type="url" placeholder="URL Proxy Backend (opsional, cth: https://worker-kamu.workers.dev)" class="w-full px-4 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand-200">
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="saveTikTokApiKey()" class="py-2 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Simpan Key TikTok</button>
+                        <button onclick="clearTikTokApiKey()" class="py-2 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Hapus Key</button>
+                    </div>
+                    <p id="tiktokApiStatusText" class="text-[11px] text-muted">Status: Belum ada API Key TikTok tersimpan.</p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
+                    <h3 class="text-sm font-extrabold text-ink">Gaya Bahasa Kreator (Brand Voice)</h3>
+                    <p class="text-xs text-muted">Semua asisten (Maya, Sari, Raka) akan mengikuti gaya bicara ini saat membuat skrip &amp; caption.</p>
+                    <textarea id="brandVoiceInput" rows="2" placeholder="Cth: Santai ala anak kos, panggil penonton 'gaes', jujur apa adanya tanpa bahasa lebay." class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand-200"></textarea>
+                    <button onclick="saveBrandVoice()" class="py-2 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Simpan Gaya Bahasa</button>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
+                    <h3 class="text-sm font-extrabold text-ink">Backup &amp; Restore Data (.json)</h3>
+                    <p class="text-xs text-muted">Simpan seluruh chat, Bank Produk, Skrip Favorit, dan Kalender ke file backup agar aman saat ganti HP atau hapus cache.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="exportBackupJson()" class="py-2 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Export Backup (.json)</button>
+                        <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" onchange="importBackupJson(event)">
+                        <button onclick="document.getElementById('importJsonInput').click()" class="py-2 px-4 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold">Import Data</button>
                     </div>
                 </div>
 
@@ -735,6 +768,44 @@
                     <h3 class="text-sm font-extrabold text-ink">Keputusan AI Terbaru</h3>
                     <p id="ttDecisionText" class="text-xs text-muted leading-relaxed">Belum ada analisa. Klik <strong>Analisa &amp; Putuskan AI</strong> untuk mendapatkan rekomendasi tindakan.</p>
                 </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
+                    <h3 class="text-sm font-extrabold text-ink">Kalkulator Target Komisi Harian</h3>
+                    <p class="text-xs text-muted">Hitung berapa order &amp; estimasi klik yang dibutuhkan per hari untuk mencapai target bulanan.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input id="calcTargetInput" type="number" min="0" value="3000000" placeholder="Target / bulan (Rp)" class="px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                        <input id="calcPriceInput" type="number" min="0" value="79000" placeholder="Harga produk rata-rata (Rp)" class="px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                        <input id="calcCommInput" type="number" min="0" max="100" value="15" placeholder="Komisi (%)" class="px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                    </div>
+                    <button onclick="calculateCommissionGoal()" class="py-2 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Hitung Target Harian</button>
+                    <div id="calcResultBox" class="hidden rounded-2xl bg-brand-50 border border-brand-100 p-3 text-xs text-ink leading-relaxed"></div>
+                </div>
+
+                <!-- Generator Balasan Komentar Closing -->
+                <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
+                    <h3 class="text-sm font-extrabold text-ink">Generator Balasan Komentar (Closing)</h3>
+                    <p class="text-xs text-muted">Tempel komentar ragu atau negatif dari penonton, Raka buatkan 3 opsi balasan halus yang memancing checkout.</p>
+                    <input id="replyCommentInput" type="text" placeholder="Cth: Mahal amat kak? / Aman buat kulit sensitif gak?" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs focus:outline-none focus:ring-2 focus:ring-brand-200">
+                    <button onclick="generateCommentReplies()" class="py-2 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Buat 3 Opsi Balasan</button>
+                    <div id="replyCommentResult" class="hidden rounded-2xl bg-brand-50 border border-brand-100 p-3 text-xs text-ink leading-relaxed"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 8: KALENDER KONTEN 7 HARI -->
+        <section id="viewCalendar" class="hidden flex-1 overflow-y-auto soft-scroll p-4 sm:p-6 bg-white">
+            <div class="max-w-5xl mx-auto space-y-4 pb-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-ink">Kalender Konten 7 Hari</h2>
+                        <p class="text-xs sm:text-sm text-muted mt-0.5">Atur pipeline kontenmu dari Ide → Skrip Siap → Sudah Rekam → Tayang.</p>
+                    </div>
+                    <button onclick="openAddCalendarModal()" class="py-2.5 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn flex items-center justify-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Tambah Ide Konten</span>
+                    </button>
+                </div>
+                <div id="calendarGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"></div>
             </div>
         </section>
     </div>
@@ -876,6 +947,55 @@
         </div>
     </div>
 
+    <!-- MODAL TAMBAH IDE KALENDER -->
+    <div id="addCalendarModal" class="hidden fixed inset-0 z-[80] bg-ink/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-[28px] shadow-card border border-[#EFEBF8] w-full max-w-sm p-5 pop-in">
+            <h3 class="text-[15px] font-extrabold text-ink mb-1">Tambah Ide Konten</h3>
+            <p class="text-xs text-muted mb-4">Catat rencana konten harian agar jadwal FYP tetap konsisten.</p>
+            <div class="space-y-2.5">
+                <input id="calTitleInput" type="text" placeholder="Judul / Hook konten" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                <select id="calDayInput" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                    <option value="Senin">Senin</option>
+                    <option value="Selasa">Selasa</option>
+                    <option value="Rabu">Rabu</option>
+                    <option value="Kamis">Kamis</option>
+                    <option value="Jumat">Jumat</option>
+                    <option value="Sabtu">Sabtu</option>
+                    <option value="Minggu">Minggu</option>
+                </select>
+                <select id="calStatusInput" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                    <option value="ide">Ide</option>
+                    <option value="skrip">Skrip Siap</option>
+                    <option value="rekam">Sudah Rekam</option>
+                    <option value="tayang">Tayang</option>
+                </select>
+            </div>
+            <div class="flex gap-2 mt-4">
+                <button onclick="closeModal('addCalendarModal')" class="flex-1 py-2.5 rounded-2xl bg-brand-50 text-brand-700 text-xs font-bold">Batal</button>
+                <button onclick="saveCalendarItem()" class="flex-1 py-2.5 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TELEPROMPTER -->
+    <div id="teleprompterModal" class="hidden fixed inset-0 z-[95] bg-[#120F1D] text-white flex flex-col">
+        <div class="flex items-center justify-between gap-2 px-4 py-3 bg-[#1E1930] border-b border-white/10">
+            <div class="flex items-center gap-2">
+                <span class="text-sm font-extrabold">Teleprompter Rekam</span>
+                <button id="tpPlayBtn" onclick="toggleTeleprompterPlay()" class="px-3 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-bold">Mulai</button>
+                <button onclick="toggleTeleprompterMirror()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">Mirror</button>
+            </div>
+            <div class="flex items-center gap-2">
+                <label class="hidden sm:inline text-[11px] text-white/70">Kecepatan</label>
+                <input id="tpSpeedInput" type="range" min="1" max="8" value="3" class="w-20 accent-brand-400">
+                <button onclick="closeTeleprompter()" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold">Tutup</button>
+            </div>
+        </div>
+        <div id="tpScrollArea" class="flex-1 overflow-y-auto px-6 sm:px-14 py-20">
+            <p id="tpText" class="max-w-3xl mx-auto text-2xl sm:text-4xl font-bold leading-relaxed tracking-wide text-center whitespace-pre-line"></p>
+        </div>
+    </div>
+
     <!-- VOICE BAR -->
     <div id="voiceBar" role="status">
         <i></i><i></i><i></i><i></i>
@@ -905,6 +1025,11 @@
         let busy = false;
         let keepUtterances = [];
         const ttsAudioCache = new Map();
+        let activeStreamAbort = null;
+        let voiceRecognition = null;
+        let isRecordingVoice = false;
+        let tpInterval = null;
+        let tpMirrored = false;
 
         // 1. AVATAR BONEKA HITAM DAUN HIJAU (100% Transparan)
         function getAvatarSvg(type, sizeClass = 'w-full h-full') {
@@ -1030,11 +1155,17 @@
             autoVoice: true,
             hdVoice: false,
             autoOrchestrator: true,
+            brandVoice: '',
             activeView: 'chats',
             activeChatId: 'maya',
             apiKey: '',
             geminiKey: '',
+            tiktokApi: { key: '', secret: '', proxyUrl: '' },
             session: { loggedIn: false, name: '', email: '' },
+            calendar: [
+                { id: 'cal1', title: 'Review jujur Serum Vit C (Before-After)', day: 'Senin', status: 'skrip' },
+                { id: 'cal2', title: 'Faceless demo Lampu Meja LED', day: 'Selasa', status: 'ide' }
+            ],
             tiktok: {
                 connected: false,
                 handle: '',
@@ -1246,6 +1377,30 @@
                         },
                         required: ['nama']
                     }
+                },
+                {
+                    name: 'hapus_produk',
+                    description: 'Hapus produk dari Bank Produk berdasarkan nama produk.',
+                    parameters: {
+                        type: 'OBJECT',
+                        properties: {
+                            nama: { type: 'STRING' }
+                        },
+                        required: ['nama']
+                    }
+                },
+                {
+                    name: 'jadwalkan_konten',
+                    description: 'Tambahkan ide atau rencana konten ke Kalender 7 Hari.',
+                    parameters: {
+                        type: 'OBJECT',
+                        properties: {
+                            judul: { type: 'STRING' },
+                            hari: { type: 'STRING', description: 'Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, atau Minggu' },
+                            status: { type: 'STRING', description: 'ide, skrip, rekam, atau tayang' }
+                        },
+                        required: ['judul']
+                    }
                 }
             ]
         }];
@@ -1271,12 +1426,29 @@
                     unread: 0,
                     messages: []
                 });
+            } else if (name === 'hapus_produk') {
+                const target = (a.nama || '').toLowerCase();
+                state.products = state.products.filter(p => !p.name.toLowerCase().includes(target));
+            } else if (name === 'jadwalkan_konten') {
+                if (!Array.isArray(state.calendar)) state.calendar = [];
+                state.calendar.unshift({
+                    id: 'cal_' + Date.now(),
+                    title: a.judul,
+                    day: a.hari || 'Senin',
+                    status: ['ide', 'skrip', 'rekam', 'tayang'].includes(a.status) ? a.status : 'ide'
+                });
             } else {
                 return 'Alat tidak dikenal';
             }
             persistState();
             renderAll();
-            showToast(name === 'simpan_produk' ? 'Produk disimpan otomatis!' : 'Kampanye dibuat otomatis!');
+            const toastMap = {
+                simpan_produk: 'Produk disimpan otomatis!',
+                buat_kampanye: 'Kampanye dibuat otomatis!',
+                hapus_produk: 'Produk dihapus otomatis!',
+                jadwalkan_konten: 'Konten dijadwalkan ke Kalender 7 Hari!'
+            };
+            showToast(toastMap[name] || 'Berhasil!');
             return 'Berhasil';
         }
 
@@ -1340,14 +1512,40 @@
             if (apiStatus) {
                 apiStatus.textContent = activeKey
                     ? `Status: API Key Gemini tersimpan (${GEMINI_CHAT_MODEL} + ${GEMINI_TTS_MODEL}).`
-                    : 'Status: Belum ada API Key Gemini (mode lokal, jawaban template).';
+                    : 'Status: Belum ada API Key tersimpan (menggunakan mode lokal).';
             }
 
-            const views = ['chats', 'niches', 'products', 'starred', 'archived', 'settings', 'tiktok'];
+            const ttApiKeyInput = document.getElementById('tiktokApiKeyInput');
+            if (ttApiKeyInput && document.activeElement !== ttApiKeyInput) {
+                ttApiKeyInput.value = state.tiktokApi?.key || '';
+            }
+            const ttApiSecretInput = document.getElementById('tiktokApiSecretInput');
+            if (ttApiSecretInput && document.activeElement !== ttApiSecretInput) {
+                ttApiSecretInput.value = state.tiktokApi?.secret || '';
+            }
+            const ttProxyUrlInput = document.getElementById('tiktokProxyUrlInput');
+            if (ttProxyUrlInput && document.activeElement !== ttProxyUrlInput) {
+                ttProxyUrlInput.value = state.tiktokApi?.proxyUrl || '';
+            }
+            const ttApiStatus = document.getElementById('tiktokApiStatusText');
+            if (ttApiStatus) {
+                const hasTtKey = Boolean((state.tiktokApi?.key || '').trim());
+                const hasProxy = Boolean((state.tiktokApi?.proxyUrl || '').trim());
+                ttApiStatus.textContent = hasTtKey
+                    ? `Status: API Key TikTok tersimpan di browser${hasProxy ? ' (dengan URL proxy)' : ''}.`
+                    : 'Status: Belum ada API Key TikTok tersimpan.';
+            }
+
+            const views = ['chats', 'niches', 'products', 'starred', 'archived', 'settings', 'tiktok', 'calendar'];
             views.forEach(v => {
                 const el = document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
                 if (el) el.classList.toggle('hidden', state.activeView !== v);
             });
+
+            const bvInput = document.getElementById('brandVoiceInput');
+            if (bvInput && document.activeElement !== bvInput) bvInput.value = state.brandVoice || '';
+            const calBadge = document.getElementById('navCalendarBadge');
+            if (calBadge) calBadge.textContent = (state.calendar || []).length;
 
             const sessText = document.getElementById('sessionStatusText');
             if (sessText) {
@@ -1403,6 +1601,7 @@
             renderProducts();
             renderStarred();
             renderArchived();
+            renderCalendar();
 
             if (window.lucide) lucide.createIcons();
         }
@@ -1496,6 +1695,7 @@
                         <div class="flex items-center justify-between gap-4 mt-2 pt-1.5 border-t border-[#EAE5F6] text-[10.5px] text-muted">
                             <span>${escapeHtml(m.time)}</span>
                             <div class="flex items-center gap-2">
+                                <button onclick="openTeleprompterById('${m.id}')" class="hover:text-brand-700 font-semibold">Teleprompter</button>
                                 <button onclick="copyMessageText('${m.id}')" class="hover:text-brand-700 font-semibold">Salin</button>
                                 <button onclick="toggleStarMessage('${m.id}')" class="${m.starred ? 'text-amber-500' : 'hover:text-amber-500'}">
                                     <i data-lucide="star" class="w-3.5 h-3.5 ${m.starred ? 'fill-amber-400' : ''}"></i>
@@ -1692,8 +1892,48 @@
             return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         }
 
+        function liveBubble(html) {
+            const msgBox = document.getElementById('messagesContainer');
+            if (!msgBox) return;
+            const chat = getActiveChat();
+            let row = document.getElementById('liveBubbleRow');
+            if (!row) {
+                row = document.createElement('div');
+                row.id = 'liveBubbleRow';
+                row.className = 'flex items-end gap-2.5 msg-new';
+                row.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-brand-50 border border-[#EFEBF8] flex items-center justify-center flex-shrink-0 overflow-visible">${getAvatarSvg(chat ? chat.avatarType : 'main', 'w-8 h-8')}</div>
+                    <div class="max-w-[84%] sm:max-w-[76%] rounded-[22px] rounded-bl-md bg-[#F7F6FC] border border-[#EFEBF8] text-ink px-4 py-3 text-[13px] leading-relaxed">
+                        <div id="liveBubbleBody"></div>
+                    </div>`;
+                msgBox.appendChild(row);
+            }
+            const body = row.querySelector('#liveBubbleBody');
+            if (body) body.innerHTML = html;
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
         function generateLocalReply(prompt) {
             const p = (prompt || '').toLowerCase();
+            const chat = getActiveChat();
+            const cid = chat ? chat.id : 'maya';
+
+            if (cid === 'budi') {
+                return `Sebagai **${chat.name}**, ini analisa produk & target pasar untuk **"${prompt}"**:\n\n1. **Alasan Beli:** Pastikan manfaat utama terlihat jelas dalam 3 detik pertama.\n2. **Target Pembeli:** Usia 18–35 tahun yang suka solusi praktis & harga terjangkau.\n3. **Cek Komisi:** Prioritaskan produk dengan komisi menarik dan rating toko di atas 4.7.\n\n*(Kalau sudah cocok dan butuh skrip/hook, langsung lempar ke **Sari • Skrip & Hook** ya!)*`;
+            }
+            if (cid === 'sari') {
+                return `Sebagai **${chat.name}**, ini racikan **Hook & Skrip 30 Detik** untuk **"${prompt}"**:\n\n- **Hook (0–3 dtk):** "Nyesel banget baru nemu produk ini padahal kepake tiap hari!"\n- **Masalah (3–10 dtk):** "Dulu tiap hari ribet banget gara-gara masalah yang sama terus."\n- **Solusi & Demo (10–22 dtk):** "Pas coba pakai produk ini, langsung kerasa bedanya. Praktis dan awet."\n- **CTA (22–30 dtk):** "Cek langsung di keranjang kuning pojok kiri bawah ya!"\n\n*(Untuk caption SEO & balasan komentar, silakan lanjut ke **Raka • DM & Caption**!)*`;
+            }
+            if (cid === 'tim') {
+                return `Sebagai **${chat.name}**, ini 3 ide angle konten untuk **"${prompt}"**:\n\n1. **Review Jujur Ala Teman:** Cerita pengalaman pemakaian tanpa gaya iklan kaku.\n2. **Faceless Close-up Demo:** Fokus tangan & hasil produk di atas meja.\n3. **Sebelum vs Sesudah:** Bandingkan kondisi sebelum dan sesudah pakai.\n\n*(Butuh naskah detailnya? Kirim ke **Sari • Skrip & Hook** ya!)*`;
+            }
+            if (cid === 'strategi') {
+                return `Sebagai **${chat.name}**, ini rencana eksekusi & target untuk **"${prompt}"**:\n\n1. Posting 1–2 variasi konten per hari di jam prime time (12.00 & 19.30 WIB).\n2. Evaluasi **CTR keranjang kuning** setelah 24 jam.\n3. Jika ada order stabil, langsung **SCALE** dengan membuat 3 varian hook baru.\n\n*(Untuk analisa metrik angka real, buka menu **Akun TikTok** ya!)*`;
+            }
+            if (cid === 'raka') {
+                return `Sebagai **${chat.name}**, ini paket caption SEO & balasan komentar untuk **"${prompt}"**:\n\n- **Caption:** "Ternyata segampang ini! Buat yang lagi cari solusi praktis, cek keranjang kuning pojok kiri bawah ya. #tiktokshop #racuntiktok #affiliatetiktok"\n- **Balasan Komentar:** "Link promonya ada di keranjang kuning ya kak, mumpung stok masih aman!"`;
+            }
+
             if (p.includes('ide produk') || p.includes('viral') || p.includes('riset')) {
                 return `Ini 3 ide produk **TikTok Shop** yang gampang FYP:\n\n1. **Lampu Meja LED Minimalis** — visual estetik, cocok untuk konten faceless kamar/meja kerja.\n2. **Serum Vitamin C / Sunscreen Travel** — repeat order tinggi, mudah dibuatkan review jujur.\n3. **Alat Pembersih / Organizer Dapur Unik** — masalahnya langsung terlihat di 3 detik pertama.\n\nMau aku buatkan skrip 30 detiknya untuk salah satu produk di atas?`;
             }
@@ -1710,8 +1950,10 @@
         async function geminiStream(body, onText) {
             const key = getGeminiKey();
             if (!key) throw new Error('API Key Gemini kosong');
+            activeStreamAbort = new AbortController();
             const res = await fetch(`${GEMINI_API_BASE}${GEMINI_CHAT_MODEL}:streamGenerateContent?alt=sse`, {
                 method: 'POST',
+                signal: activeStreamAbort.signal,
                 headers: {
                     'Content-Type': 'application/json',
                     'x-goog-api-key': key
@@ -1768,9 +2010,23 @@
                 : [{ text: prompt }];
             contents.push({ role: 'user', parts: userParts });
 
+            const roleRules = {
+                maya: `Kamu ${getAiDisplayName()} (Koordinator Utama TikTok Affiliate). Tugasmu mengatur strategi umum, merangkum tugas, dan mengoordinasikan tim AI (Budi, Sari, Tim Konten Viral, Raka, Strategi).`,
+                budi: `Kamu Budi • Riset Produk. Tugasmu HANYA riset produk TikTok Shop, analisa target pembeli, alasan beli, dan potensi repeat order. JANGAN menulis skrip video panjang atau caption SEO. Jika pengguna meminta di luar riset produk, jawab singkat lalu arahkan ke asisten yang tepat (Sari untuk skrip/hook, Raka untuk caption/SEO, Tim Konten Viral untuk ide angle, Strategi untuk target komisi).`,
+                sari: `Kamu Sari • Skrip & Hook. Tugasmu HANYA membuat hook 3 detik anti-scroll, naskah storytelling 20–30 detik, dan CTA keranjang kuning. JANGAN melakukan riset produk mendalam atau hitung target komisi. Jika pengguna meminta di luar skrip/hook, jawab singkat lalu arahkan ke asisten yang tepat.`,
+                tim: `Kamu Tim Konten Viral. Tugasmu HANYA brainstorming ide konten harian, jadwal posting 7 hari, dan variasi angle video (faceless, review jujur, before-after). Jika pengguna meminta di luar ide/angle konten, jawab singkat lalu arahkan ke asisten yang tepat.`,
+                strategi: `Kamu Strategi & Komisi. Tugasmu HANYA menghitung target penjualan harian, estimasi komisi, jam posting, dan evaluasi performa/scale konten. Jika pengguna meminta di luar strategi & komisi, jawab singkat lalu arahkan ke asisten yang tepat.`,
+                raka: `Kamu Raka • DM & Caption. Tugasmu HANYA membuat caption SEO TikTok, pilihan hashtag relevan, dan balasan komentar/DM calon pembeli agar closing. Jika pengguna meminta di luar caption/SEO/DM, jawab singkat lalu arahkan ke asisten yang tepat.`
+            };
+
+            const activeRoleRule = roleRules[chat?.id] || `Kamu ${chat?.name || getAiDisplayName()} (${chat?.role || 'Asisten TikTok Affiliate'}). Fokus HANYA pada tugas: ${chat?.bio || chat?.role || 'membantu kampanye TikTok Affiliate ini'}.`;
+            const brandVoiceNote = (state.brandVoice || '').trim()
+                ? `\n\nGaya Bahasa Kreator (Brand Voice WAJIB diikuti): ${state.brandVoice.trim()}`
+                : '';
+
             const systemInstruction = {
                 parts: [{
-                    text: `Kamu ${getAiDisplayName()}, partner TikTok Affiliate pengguna. Ngobrol seperti teman dekat yang jago jualan: bahasa Indonesia sehari-hari, hangat, luwes, ikuti gaya bicara dia. Jawab sesuai kebutuhan: sapaan cukup singkat, skrip boleh lengkap. Hindari pembuka basa-basi dan daftar kaku kalau cukup diobrolin. Jangan mengarang data tren atau penjualan. Jawabanmu dibacakan dengan suara, jadi tulis kalimat yang enak didengar.`
+                    text: `${activeRoleRule}${brandVoiceNote}\n\nGaya bicara: bahasa Indonesia sehari-hari, hangat, luwes, langsung ke inti. Jangan mengarang data tren atau penjualan palsu. Jawabanmu dibacakan dengan suara, jadi tulis kalimat yang enak didengar.`
                 }]
             };
 
@@ -1872,6 +2128,7 @@
                 return showToast('Tunggu jawaban sebelumnya selesai dulu ya.');
             }
             busy = true;
+            setGeneratingUI(true);
             stopSpeech();
             const att = pendingAttachment;
             const user = {
@@ -1891,8 +2148,6 @@
             renderAll();
 
             const isHere = () => state.activeChatId === chat.id;
-            if (isHere()) liveBubble('<span class="dots"><i></i><i></i><i></i></span>');
-
             const run = speechRun;
             const live = state.autoVoice !== false && !(state.hdVoice && hasGeminiKey());
             let spoken = 0, reply = '', failed = '';
@@ -1906,6 +2161,7 @@
             const shouldOrchestrate = chat.id === 'maya' && state.autoOrchestrator !== false && (att || /produk|skrip|hook|konten|video|foto|jual|affiliate|tiktok|keranjang|analisa/i.test(user.text));
 
             try {
+                if (isHere()) liveBubble('<span class="dots"><i></i><i></i><i></i></span>');
                 if (shouldOrchestrate) {
                     try {
                         const r = await runMayaOrchestrator(user, onChunk);
@@ -1939,6 +2195,8 @@
                 }
             } finally {
                 busy = false;
+                activeStreamAbort = null;
+                setGeneratingUI(false);
             }
         }
 
@@ -2253,6 +2511,23 @@
             showToast('API Key Gemini disimpan di browser ini!');
         }
 
+        function saveTikTokApiKey() {
+            if (!state.tiktokApi) state.tiktokApi = { key: '', secret: '', proxyUrl: '' };
+            state.tiktokApi.key = (document.getElementById('tiktokApiKeyInput')?.value || '').trim();
+            state.tiktokApi.secret = (document.getElementById('tiktokApiSecretInput')?.value || '').trim();
+            state.tiktokApi.proxyUrl = (document.getElementById('tiktokProxyUrlInput')?.value || '').trim();
+            persistState();
+            renderAll();
+            showToast(state.tiktokApi.key ? 'API Key TikTok disimpan di browser ini!' : 'Kolom API Key TikTok masih kosong.');
+        }
+
+        function clearTikTokApiKey() {
+            state.tiktokApi = { key: '', secret: '', proxyUrl: '' };
+            persistState();
+            renderAll();
+            showToast('API Key TikTok dihapus.');
+        }
+
         async function testApiKey() {
             saveApiKey();
             const out = document.getElementById('apiStatusText');
@@ -2438,6 +2713,269 @@
 
         if ('speechSynthesis' in window) speechSynthesis.getVoices();
         window.addEventListener('load', renderAll);
+
+        // 11. FITUR ROADMAP BARU (Backup, Brand Voice, Teleprompter, Mic, Stop, Kalkulator, Kalender)
+        function setGeneratingUI(active) {
+            const stopBtn = document.getElementById('stopGenBtn');
+            const sendBtn = document.getElementById('sendBtn');
+            if (stopBtn) stopBtn.classList.toggle('hidden', !active);
+            if (sendBtn) sendBtn.classList.toggle('hidden', active);
+        }
+
+        function stopGeneration() {
+            if (activeStreamAbort) {
+                activeStreamAbort.abort();
+                activeStreamAbort = null;
+                showToast('Generasi jawaban dihentikan.');
+            }
+            stopSpeech();
+        }
+
+        function saveBrandVoice() {
+            state.brandVoice = (document.getElementById('brandVoiceInput')?.value || '').trim();
+            persistState();
+            showToast('Gaya bahasa kreator disimpan!');
+        }
+
+        function exportBackupJson() {
+            try {
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `affiliflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Backup JSON berhasil diunduh!');
+            } catch (e) {
+                showToast('Gagal membuat file backup.');
+            }
+        }
+
+        function importBackupJson(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.chats)) throw new Error('Format tidak valid');
+                    state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+                    persistState();
+                    renderAll();
+                    showToast('Data backup berhasil dipulihkan!');
+                } catch (err) {
+                    showToast('File backup tidak valid.');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function toggleVoiceInput() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) return showToast('Browser ini belum mendukung input suara.');
+            const micBtn = document.getElementById('micBtn');
+            if (isRecordingVoice && voiceRecognition) {
+                voiceRecognition.stop();
+                return;
+            }
+            voiceRecognition = new SR();
+            voiceRecognition.lang = 'id-ID';
+            voiceRecognition.interimResults = false;
+            voiceRecognition.onstart = () => {
+                isRecordingVoice = true;
+                if (micBtn) micBtn.className = 'w-10 h-10 rounded-2xl bg-rose-500 text-white shadow-sm flex items-center justify-center flex-shrink-0 animate-pulse';
+                showToast('Mendengarkan... silakan bicara.');
+            };
+            voiceRecognition.onresult = (e) => {
+                const transcript = e.results?.[0]?.[0]?.transcript || '';
+                const input = document.getElementById('chatInput');
+                if (input && transcript) input.value = (input.value ? input.value + ' ' : '') + transcript;
+            };
+            voiceRecognition.onerror = () => showToast('Gagal menangkap suara.');
+            voiceRecognition.onend = () => {
+                isRecordingVoice = false;
+                if (micBtn) micBtn.className = 'w-10 h-10 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 flex items-center justify-center flex-shrink-0 transition active:scale-95';
+            };
+            voiceRecognition.start();
+        }
+
+        function openTeleprompterById(msgId) {
+            const chat = getActiveChat();
+            const msg = chat?.messages.find(m => m.id === msgId);
+            if (!msg) return;
+            const tpText = document.getElementById('tpText');
+            const modal = document.getElementById('teleprompterModal');
+            if (tpText) tpText.textContent = msg.text.replace(/\*\*/g, '').replace(/\*/g, '');
+            if (modal) modal.classList.remove('hidden');
+            const area = document.getElementById('tpScrollArea');
+            if (area) area.scrollTop = 0;
+        }
+
+        function toggleTeleprompterPlay() {
+            const btn = document.getElementById('tpPlayBtn');
+            const area = document.getElementById('tpScrollArea');
+            if (tpInterval) {
+                clearInterval(tpInterval);
+                tpInterval = null;
+                if (btn) btn.textContent = 'Mulai';
+                return;
+            }
+            if (btn) btn.textContent = 'Pause';
+            tpInterval = setInterval(() => {
+                const speed = Number(document.getElementById('tpSpeedInput')?.value || 3);
+                if (area) area.scrollTop += speed * 0.6;
+            }, 30);
+        }
+
+        function toggleTeleprompterMirror() {
+            tpMirrored = !tpMirrored;
+            const tpText = document.getElementById('tpText');
+            if (tpText) tpText.style.transform = tpMirrored ? 'scaleX(-1)' : 'none';
+        }
+
+        function closeTeleprompter() {
+            if (tpInterval) { clearInterval(tpInterval); tpInterval = null; }
+            const btn = document.getElementById('tpPlayBtn');
+            if (btn) btn.textContent = 'Mulai';
+            document.getElementById('teleprompterModal')?.classList.add('hidden');
+        }
+
+        function calculateCommissionGoal() {
+            const target = Number(document.getElementById('calcTargetInput')?.value || 0);
+            const price = Number(document.getElementById('calcPriceInput')?.value || 0);
+            const commPct = Number(document.getElementById('calcCommInput')?.value || 0);
+            const box = document.getElementById('calcResultBox');
+            if (!box || target <= 0 || price <= 0 || commPct <= 0) return showToast('Isi semua angka dengan benar ya!');
+            const commPerOrder = price * (commPct / 100);
+            const ordersPerMonth = Math.ceil(target / commPerOrder);
+            const ordersPerDay = Math.ceil(ordersPerMonth / 30);
+            const estClicksPerDay = Math.ceil(ordersPerDay / 0.025);
+            const estViewsPerDay = Math.ceil(estClicksPerDay / 0.02);
+            box.classList.remove('hidden');
+            box.innerHTML = `Komisi per order: <strong>Rp ${Math.round(commPerOrder).toLocaleString('id-ID')}</strong><br>
+                Butuh sekitar <strong>${ordersPerDay} order/hari</strong> (${ordersPerMonth} order/bulan).<br>
+                Estimasi trafik (asumsi CTR 2%, CVR 2.5%): <strong>${estClicksPerDay.toLocaleString('id-ID')} klik keranjang</strong> &amp; <strong>${estViewsPerDay.toLocaleString('id-ID')} views/hari</strong>.`;
+        }
+
+        function openAddCalendarModal() {
+            document.getElementById('addCalendarModal')?.classList.remove('hidden');
+        }
+
+        function saveCalendarItem() {
+            const title = (document.getElementById('calTitleInput')?.value || '').trim();
+            if (!title) return showToast('Isi judul/hook konten dulu ya!');
+            if (!Array.isArray(state.calendar)) state.calendar = [];
+            state.calendar.unshift({
+                id: 'cal_' + Date.now(),
+                title,
+                day: document.getElementById('calDayInput')?.value || 'Senin',
+                status: document.getElementById('calStatusInput')?.value || 'ide'
+            });
+            document.getElementById('calTitleInput').value = '';
+            closeModal('addCalendarModal');
+            persistState();
+            renderAll();
+            showToast('Ide ditambahkan ke Kalender 7 Hari!');
+        }
+
+        function cycleCalendarStatus(id) {
+            const order = ['ide', 'skrip', 'rekam', 'tayang'];
+            const item = (state.calendar || []).find(x => x.id === id);
+            if (!item) return;
+            item.status = order[(order.indexOf(item.status) + 1) % order.length];
+            persistState();
+            renderAll();
+        }
+
+        function deleteCalendarItem(id) {
+            state.calendar = (state.calendar || []).filter(x => x.id !== id);
+            persistState();
+            renderAll();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            if (!grid) return;
+            const cols = [
+                { key: 'ide', label: '💡 Ide', cls: 'bg-brand-50 text-brand-700' },
+                { key: 'skrip', label: '🎬 Skrip Siap', cls: 'bg-amber-50 text-amber-700' },
+                { key: 'rekam', label: '📱 Sudah Rekam', cls: 'bg-sky-50 text-sky-700' },
+                { key: 'tayang', label: '🚀 Tayang', cls: 'bg-emerald-50 text-emerald-700' }
+            ];
+            const items = state.calendar || [];
+            grid.innerHTML = cols.map(col => {
+                const list = items.filter(i => i.status === col.key);
+                return `<div class="rounded-3xl bg-[#FAF9FE] border border-[#EFEBF8] p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${col.cls}">${col.label}</span>
+                        <span class="text-[11px] font-bold text-muted">${list.length}</span>
+                    </div>
+                    <div class="space-y-2">
+                        ${list.length ? list.map(it => `
+                        <div class="rounded-2xl bg-white border border-[#EFEBF8] shadow-soft p-3 space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="text-[10px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-full">${escapeHtml(it.day)}</span>
+                                <button onclick="deleteCalendarItem('${it.id}')" class="text-muted hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            </div>
+                            <p class="text-xs font-bold text-ink leading-snug">${escapeHtml(it.title)}</p>
+                            <div class="flex gap-1.5">
+                                <button onclick="cycleCalendarStatus('${it.id}')" class="flex-1 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-[10.5px] font-bold">Geser →</button>
+                                <button onclick="sendQuickPrompt('Buatkan hook & skrip TikTok 30 detik untuk ide konten: ${escapeAttr(it.title)}')" class="flex-1 py-1.5 rounded-xl btn-violet-grad text-white text-[10.5px] font-bold">Skrip AI</button>
+                            </div>
+                        </div>`).join('') : `<p class="text-[11px] text-muted text-center py-4">Kosong</p>`}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Generator Balasan Komentar Closing
+        async function generateCommentReplies() {
+            const input = document.getElementById('replyCommentInput');
+            const box = document.getElementById('replyCommentResult');
+            const comment = (input?.value || '').trim();
+            if (!comment) return showToast('Isi komentar penonton dulu ya!');
+            if (!box) return;
+            box.classList.remove('hidden');
+            box.textContent = 'Raka sedang meracik 3 opsi balasan...';
+
+            let result = '';
+            if (hasGeminiKey()) {
+                try {
+                    const r = await callGeminiText(`Kamu Raka • DM & Caption. Buatkan 3 opsi balasan singkat & natural (gaya TikTok) untuk komentar pembeli: "${comment}". 1) Ramah & edukatif, 2) Bukti/testimoni singkat, 3) Arahkan halus ke keranjang kuning.`);
+                    if (r.ok) result = r.text;
+                } catch (e) {}
+            }
+            if (!result) {
+                result = `**3 Opsi Balasan untuk "${comment}":**\n1. **Ramah:** "Makasih pertanyaannya kak! Kelihatan bedanya kalau dipakai rutin, coba cek detail & review asli pembeli di keranjang kuning ya."\n2. **Solusi:** "Harga segitu sebanding banget sama keawetannya kak, daripada beli murah tapi cepet rusak."\n3. **Closing Halus:** "Mumpung masih ada promo & voucher ongkir di keranjang kuning pojok kiri bawah, bisa langsung dicek dulu kak!"`;
+            }
+            box.innerHTML = formatMarkdown(result);
+            showToast('3 opsi balasan siap dipakai!');
+        }
+
+        // PWA Manifest ringan agar mudah dipasang ke layar utama HP
+        (function injectPwaManifest() {
+            try {
+                const manifest = {
+                    name: 'AffiliFlow AI',
+                    short_name: 'AffiliFlow',
+                    start_url: '.',
+                    display: 'standalone',
+                    background_color: '#F3F1FC',
+                    theme_color: '#7C69EF',
+                    icons: [{
+                        src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#7C69EF"/><text x="50" y="64" font-size="48" text-anchor="middle" fill="#fff">A</text></svg>'),
+                        sizes: '192x192',
+                        type: 'image/svg+xml'
+                    }]
+                };
+                const link = document.createElement('link');
+                link.rel = 'manifest';
+                link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+                document.head.appendChild(link);
+            } catch (e) {}
+        })();
     </script>
 </body>
 </html>
