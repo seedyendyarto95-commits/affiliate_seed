@@ -245,6 +245,13 @@
                     <span>Pengaturan</span>
                 </span>
             </button>
+            <button onclick="switchView('tiktok')" data-nav="tiktok" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-[13px] font-semibold transition">
+                <span class="flex items-center gap-2.5">
+                    <i data-lucide="link-2" class="w-4 h-4"></i>
+                    <span>Akun TikTok</span>
+                </span>
+                <span id="navTiktokBadge" class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[9.5px] font-bold">Demo</span>
+            </button>
         </nav>
 
         <!-- Maskot Bawah (Boneka Hitam Daun Hijau, Tanpa Background) -->
@@ -553,6 +560,16 @@
                     <button onclick="saveApiKey()" class="py-2 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Simpan API Key</button>
                 </div>
 
+                <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-ink">Sesi Login Akun</h3>
+                            <p id="sessionStatusText" class="text-xs text-muted mt-0.5">Belum login (mode tamu lokal).</p>
+                        </div>
+                        <button onclick="openLoginModal()" class="py-2 px-3.5 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold">Login / Ganti</button>
+                    </div>
+                </div>
+
                 <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-2">
                     <h3 class="text-sm font-extrabold text-ink">Panduan Online Gratis di GitHub Pages</h3>
                     <ol class="text-xs text-muted space-y-1.5 list-decimal pl-4 leading-relaxed">
@@ -561,6 +578,54 @@
                         <li>Buka menu <strong class="text-ink">Settings → Pages</strong>, lalu pilih Branch <strong class="text-ink">main</strong> dan klik <strong class="text-ink">Save</strong>.</li>
                         <li>Tunggu sekitar 1 menit, link online gratis langsung aktif & bisa dibuka dari HP!</li>
                     </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 7: KONEKSI AKUN TIKTOK & ANALISA KEPUTUSAN AI -->
+        <section id="viewTiktok" class="hidden flex-1 overflow-y-auto soft-scroll p-4 sm:p-6 bg-white">
+            <div class="max-w-4xl mx-auto space-y-4 pb-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-ink">Koneksi Akun TikTok & Keputusan AI</h2>
+                        <p class="text-xs sm:text-sm text-muted mt-0.5">Hubungkan handle/ID TikTok atau tempel metrik real agar AI bisa analisa & putuskan aksi.</p>
+                    </div>
+                    <button onclick="runAiTikTokDecision()" class="py-2.5 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn flex items-center justify-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Analisa & Putuskan AI</span>
+                    </button>
+                </div>
+
+                <div class="rounded-3xl bg-amber-50/80 border border-amber-200 p-4 text-xs text-amber-900 leading-relaxed">
+                    <strong>Catatan GitHub Pages (Statis):</strong> Browser tidak bisa login OAuth TikTok Shop API secara langsung tanpa server backend/proxy (karena rahasia Client Secret & CORS). Di sini kamu bisa simpan <strong>ID/Handle TikTok</strong>, isi/tempel <strong>metrik performa real</strong> (views, klik keranjang, order, komisi), lalu AI memberi keputusan konkret (<em>Scale / Repost / Ganti Hook / Stop</em>).
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
+                        <h3 class="text-sm font-extrabold text-ink">Status Koneksi TikTok</h3>
+                        <input id="ttHandleInput" type="text" placeholder="@akun_tiktok_kamu" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                        <input id="ttOpenIdInput" type="text" placeholder="Open ID / Token Proxy (opsional)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                        <div class="flex gap-2">
+                            <button onclick="saveTikTokConnection(true)" class="flex-1 py-2.5 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Hubungkan Akun</button>
+                            <button onclick="saveTikTokConnection(false)" class="py-2.5 px-3.5 rounded-2xl bg-brand-50 text-brand-700 text-xs font-bold">Putuskan</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
+                        <h3 class="text-sm font-extrabold text-ink">Input Metrik Konten Terakhir</h3>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="ttViewsInput" type="number" min="0" placeholder="Views (cth: 12000)" class="px-3 py-2 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                            <input id="ttClicksInput" type="number" min="0" placeholder="Klik Keranjang (cth: 240)" class="px-3 py-2 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                            <input id="ttOrdersInput" type="number" min="0" placeholder="Order (cth: 8)" class="px-3 py-2 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                            <input id="ttCommissionInput" type="number" min="0" placeholder="Komisi Rp (cth: 185000)" class="px-3 py-2 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                        </div>
+                        <button onclick="saveTikTokMetrics()" class="w-full py-2 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold">Simpan Metrik</button>
+                    </div>
+                </div>
+
+                <div id="ttDecisionCard" class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-2">
+                    <h3 class="text-sm font-extrabold text-ink">Keputusan AI Terbaru</h3>
+                    <p id="ttDecisionText" class="text-xs text-muted leading-relaxed">Belum ada analisa. Klik <strong>Analisa & Putuskan AI</strong> untuk mendapatkan rekomendasi tindakan.</p>
                 </div>
             </div>
         </section>
@@ -672,6 +737,23 @@
             <div class="flex gap-2 mt-4">
                 <button onclick="closeModal('confirmResetModal')" class="flex-1 py-2.5 rounded-2xl bg-brand-50 text-brand-700 text-xs font-bold">Batal</button>
                 <button onclick="confirmResetAll()" class="flex-1 py-2.5 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Ya, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL LOGIN SESI -->
+    <div id="loginModal" class="hidden fixed inset-0 z-[80] bg-ink/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-[28px] shadow-card border border-[#EFEBF8] w-full max-w-sm p-5 pop-in">
+            <h3 class="text-[15px] font-extrabold text-ink mb-1">Login Sesi AffiliFlow</h3>
+            <p class="text-xs text-muted mb-4">Simpan sesi kreator kamu di browser ini (bisa untuk memisahkan profil akun).</p>
+            <div class="space-y-2.5">
+                <input id="loginNameInput" type="text" placeholder="Nama panggilan / Kreator" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+                <input id="loginEmailInput" type="email" placeholder="Email (opsional)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs">
+            </div>
+            <div class="flex gap-2 mt-4">
+                <button onclick="logoutSession()" class="py-2.5 px-3 rounded-2xl bg-rose-50 text-rose-600 text-xs font-bold">Logout</button>
+                <button onclick="closeModal('loginModal')" class="py-2.5 px-3 rounded-2xl bg-brand-50 text-brand-700 text-xs font-bold">Batal</button>
+                <button onclick="saveLoginSession()" class="flex-1 py-2.5 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Masuk</button>
             </div>
         </div>
     </div>
@@ -812,6 +894,17 @@
             activeView: 'chats',
             activeChatId: 'maya',
             apiKey: '',
+            session: { loggedIn: false, name: '', email: '' },
+            tiktok: {
+                connected: false,
+                handle: '',
+                openId: '',
+                views: 0,
+                clicks: 0,
+                orders: 0,
+                commission: 0,
+                lastDecision: ''
+            },
             chats: [
                 {
                     id: 'maya',
@@ -1001,11 +1094,40 @@
             }
 
             // Update view aktif
-            const views = ['chats', 'niches', 'products', 'starred', 'archived', 'settings'];
+            const views = ['chats', 'niches', 'products', 'starred', 'archived', 'settings', 'tiktok'];
             views.forEach(v => {
                 const el = document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
                 if (el) el.classList.toggle('hidden', state.activeView !== v);
             });
+
+            // Sync sesi login & TikTok UI
+            const sessText = document.getElementById('sessionStatusText');
+            if (sessText) {
+                sessText.textContent = state.session?.loggedIn
+                    ? `Login sebagai ${state.session.name || 'Kreator'} (${state.session.email || 'lokal'})`
+                    : 'Belum login (mode tamu lokal).';
+            }
+            const ttBadge = document.getElementById('navTiktokBadge');
+            if (ttBadge) {
+                ttBadge.textContent = state.tiktok?.connected ? 'Aktif' : 'Demo';
+                ttBadge.className = state.tiktok?.connected
+                    ? 'px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9.5px] font-bold'
+                    : 'px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[9.5px] font-bold';
+            }
+            const ttHandle = document.getElementById('ttHandleInput');
+            if (ttHandle && document.activeElement !== ttHandle) ttHandle.value = state.tiktok?.handle || '';
+            const ttOpenId = document.getElementById('ttOpenIdInput');
+            if (ttOpenId && document.activeElement !== ttOpenId) ttOpenId.value = state.tiktok?.openId || '';
+            const ttViews = document.getElementById('ttViewsInput');
+            if (ttViews && document.activeElement !== ttViews) ttViews.value = state.tiktok?.views || '';
+            const ttClicks = document.getElementById('ttClicksInput');
+            if (ttClicks && document.activeElement !== ttClicks) ttClicks.value = state.tiktok?.clicks || '';
+            const ttOrders = document.getElementById('ttOrdersInput');
+            if (ttOrders && document.activeElement !== ttOrders) ttOrders.value = state.tiktok?.orders || '';
+            const ttComm = document.getElementById('ttCommissionInput');
+            if (ttComm && document.activeElement !== ttComm) ttComm.value = state.tiktok?.commission || '';
+            const ttDec = document.getElementById('ttDecisionText');
+            if (ttDec && state.tiktok?.lastDecision) ttDec.innerHTML = formatMarkdown(state.tiktok.lastDecision);
 
             // Update nav button styling
             document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -1447,7 +1569,7 @@
             // Jika API Key diisi di Pengaturan, gunakan suara AI natural Gemini TTS
             if (state.apiKey && state.apiKey.trim().length > 10) {
                 try {
-                    showToast('Menyiapkan suara AI natural...');
+                    showToast('Menyiapkan suara AI Gemini...');
                     const voiceName = state.aiGender === 'boy' ? 'Puck' : 'Kore';
                     const promptText = `Bacakan dengan gaya Bahasa Indonesia yang santai, ramah, hangat, dan natural seperti teman kreator TikTok Affiliate:\n${clean}`;
                     const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
@@ -1468,6 +1590,10 @@
                         })
                     });
                     const result = await response.json();
+                    if (!response.ok) {
+                        const errMsg = result?.error?.message || 'Gemini TTS ditolak';
+                        showToast(`Gemini TTS gagal (${errMsg}). Pakai suara HP.`);
+                    }
                     const part = result?.candidates?.[0]?.content?.parts?.[0];
                     const audioData = part?.inlineData?.data;
                     const mimeType = part?.inlineData?.mimeType || '';
@@ -1490,7 +1616,7 @@
                         return;
                     }
                 } catch (err) {
-                    // Lanjut ke fallback suara browser di bawah
+                    showToast('Koneksi Gemini TTS gagal, pakai suara HP.');
                 }
             }
 
@@ -1600,6 +1726,111 @@
             state.apiKey = document.getElementById('apiKeyInput').value.trim();
             persistState();
             showToast('API Key disimpan di browser ini!');
+        }
+
+        function openLoginModal() {
+            document.getElementById('loginNameInput').value = state.session?.name || '';
+            document.getElementById('loginEmailInput').value = state.session?.email || '';
+            document.getElementById('loginModal').classList.remove('hidden');
+        }
+
+        function saveLoginSession() {
+            const name = document.getElementById('loginNameInput').value.trim();
+            if (!name) return showToast('Isi nama kreator dulu ya!');
+            state.session = {
+                loggedIn: true,
+                name,
+                email: document.getElementById('loginEmailInput').value.trim()
+            };
+            closeModal('loginModal');
+            persistState();
+            renderAll();
+            showToast(`Login berhasil sebagai ${name}!`);
+        }
+
+        function logoutSession() {
+            state.session = { loggedIn: false, name: '', email: '' };
+            closeModal('loginModal');
+            persistState();
+            renderAll();
+            showToast('Sesi keluar (logout).');
+        }
+
+        function saveTikTokConnection(connected) {
+            const handle = document.getElementById('ttHandleInput').value.trim();
+            if (connected && !handle) return showToast('Isi handle @tiktok dulu ya!');
+            state.tiktok.connected = connected;
+            state.tiktok.handle = handle;
+            state.tiktok.openId = document.getElementById('ttOpenIdInput').value.trim();
+            persistState();
+            renderAll();
+            showToast(connected ? `Akun ${handle} terhubung!` : 'Koneksi TikTok diputus.');
+        }
+
+        function saveTikTokMetrics() {
+            state.tiktok.views = Number(document.getElementById('ttViewsInput').value || 0);
+            state.tiktok.clicks = Number(document.getElementById('ttClicksInput').value || 0);
+            state.tiktok.orders = Number(document.getElementById('ttOrdersInput').value || 0);
+            state.tiktok.commission = Number(document.getElementById('ttCommissionInput').value || 0);
+            persistState();
+            showToast('Metrik TikTok disimpan!');
+        }
+
+        async function runAiTikTokDecision() {
+            saveTikTokMetrics();
+            const t = state.tiktok;
+            const ctr = t.views > 0 ? ((t.clicks / t.views) * 100).toFixed(2) : '0.00';
+            const cvr = t.clicks > 0 ? ((t.orders / t.clicks) * 100).toFixed(2) : '0.00';
+
+            let decision = '';
+            if (state.apiKey && state.apiKey.trim().length > 10) {
+                try {
+                    showToast('AI sedang menganalisa akun TikTok...');
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{
+                                    text: `Kamu adalah analis TikTok Affiliate. Analisa akun ${t.handle || '@belum_diisi'} dengan metrik: views=${t.views}, klik_keranjang=${t.clicks} (CTR ${ctr}%), order=${t.orders} (CVR ${cvr}%), komisi=Rp${t.commission}. Berikan keputusan tegas (SCALE / REPOST / GANTI HOOK / STOP) dan 3 langkah aksi singkat dalam Bahasa Indonesia.`
+                                }]
+                            }]
+                        })
+                    });
+                    const data = await res.json();
+                    decision = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                } catch (e) {
+                    decision = '';
+                }
+            }
+
+            if (!decision) {
+                const verdict = t.orders >= 5 && Number(cvr) >= 2.5
+                    ? 'KEPUTUSAN: **SCALE**'
+                    : Number(ctr) < 1.2
+                        ? 'KEPUTUSAN: **GANTI HOOK & COVER**'
+                        : 'KEPUTUSAN: **REPOST & TEST VARIAN**';
+                decision = `${verdict}\n- **CTR Keranjang:** ${ctr}% | **CVR Order:** ${cvr}% | **Komisi:** Rp ${t.commission.toLocaleString('id-ID')}\n- **Langkah 1:** Jika CTR rendah, ubah 3 detik pertama & judul cover.\n- **Langkah 2:** Jika klik tinggi tapi order minim, cek harga/ongkir & perkuat bukti review di tengah video.\n- **Langkah 3:** Pin komentar FAQ & posting ulang jam prime time.`;
+            }
+
+            state.tiktok.lastDecision = decision;
+            persistState();
+            renderAll();
+
+            const chat = getActiveChat();
+            if (chat) {
+                chat.messages.push({
+                    id: 'tt_' + Date.now(),
+                    role: 'assistant',
+                    text: `**Analisa Akun TikTok (${t.handle || 'Manual'}):**\n${decision}`,
+                    time: getTimeNow(),
+                    starred: false
+                });
+                persistState();
+                renderActiveChat();
+            }
+            showToast('Keputusan AI selesai dibuat!');
         }
 
         function confirmResetAll() {
