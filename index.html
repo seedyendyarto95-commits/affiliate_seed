@@ -329,9 +329,9 @@
             </div>
 
             <div class="flex items-center gap-2 flex-shrink-0">
-                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold border border-brand-100">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    Siap GitHub Pages
+                <span id="aiModeBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold border border-brand-100">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    Mode Lokal
                 </span>
 
                 <!-- Tombol Notifikasi -->
@@ -358,7 +358,12 @@
             <section id="chatListPanel" class="w-full md:w-[270px] lg:w-[258px] xl:w-[276px] flex-shrink-0 flex flex-col bg-white md:rounded-[24px] md:shadow-soft border-r md:border border-[#EFEBF8] min-h-0 overflow-hidden">
                 <div class="flex items-center justify-between px-4 py-3 border-b border-[#F2EFFA]">
                     <h2 class="text-[14px] font-extrabold text-ink">Ruang Kerja AI</h2>
-                    <span class="text-[11px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-full" id="chatCountBadge">6</span>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="openClearAllChatsModal()" title="Hapus semua percakapan" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <span class="text-[11px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-full" id="chatCountBadge">6</span>
+                    </div>
                 </div>
                 <div id="chatListContainer" class="flex-1 overflow-y-auto soft-scroll p-2.5 space-y-1.5">
                     <!-- Dirender via JS -->
@@ -386,6 +391,9 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button onclick="clearCurrentChatMessages()" title="Bersihkan percakapan ruang ini" class="w-9 h-9 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
                         <button onclick="speakLastAssistantMessage()" title="Dengar Balasan AI" class="w-9 h-9 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 flex items-center justify-center transition">
                             <i data-lucide="volume-2" class="w-4 h-4"></i>
                         </button>
@@ -448,9 +456,9 @@
                             <i data-lucide="shopping-bag" class="w-4 h-4"></i>
                             <span class="text-[9.5px] font-bold">Produk</span>
                         </button>
-                        <button onclick="switchView('starred')" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 transition">
-                            <i data-lucide="star" class="w-4 h-4"></i>
-                            <span class="text-[9.5px] font-bold">Favorit</span>
+                        <button onclick="openClearAllChatsModal()" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span class="text-[9.5px] font-bold">Hapus</span>
                         </button>
                         <button onclick="openResetModal()" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-brand-50 hover:bg-rose-50 text-brand-700 hover:text-rose-600 transition">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
@@ -554,10 +562,14 @@
                 </div>
 
                 <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
-                    <h3 class="text-sm font-extrabold text-ink">API Key Gemini (Opsional)</h3>
-                    <p class="text-xs text-muted">Tanpa API Key pun mode asisten pintar bawaan tetap jalan penuh. Jika mau jawaban AI langsung dari Google Gemini, tempel key kamu di sini (tersimpan lokal di HP/laptopmu saja).</p>
+                    <h3 class="text-sm font-extrabold text-ink">API Key Gemini</h3>
+                    <p class="text-xs text-muted">Tempel API Key Gemini kamu lalu klik <strong>Simpan & Tes Key</strong> agar AI memakai jawaban Gemini asli (bukan template lokal).</p>
                     <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-4 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand-200">
-                    <button onclick="saveApiKey()" class="py-2 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Simpan API Key</button>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="saveApiKey()" class="py-2 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Simpan API Key</button>
+                        <button onclick="testApiKey()" class="py-2 px-4 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold">Tes Koneksi Gemini</button>
+                    </div>
+                    <p id="apiStatusText" class="text-[11px] text-muted">Status: Belum ada API Key tersimpan (menggunakan mode lokal).</p>
                 </div>
 
                 <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
@@ -726,6 +738,17 @@
             <div class="flex gap-2 mt-4">
                 <button onclick="closeModal('addProductModal')" class="flex-1 py-2.5 rounded-2xl bg-brand-50 text-brand-700 text-xs font-bold">Batal</button>
                 <button onclick="saveNewProduct()" class="flex-1 py-2.5 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirmClearChatsModal" class="hidden fixed inset-0 z-[80] bg-ink/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-[28px] shadow-card border border-[#EFEBF8] w-full max-w-xs p-5 text-center pop-in">
+            <h3 class="text-[15px] font-extrabold text-ink">Hapus Semua Percakapan?</h3>
+            <p class="text-xs text-muted mt-1.5">Semua pesan di ruang AI akan dikosongkan. Bank Produk & API Key tetap aman.</p>
+            <div class="flex gap-2 mt-4">
+                <button onclick="closeModal('confirmClearChatsModal')" class="flex-1 py-2.5 rounded-2xl bg-brand-50 text-brand-700 text-xs font-bold">Batal</button>
+                <button onclick="clearAllChats()" class="flex-1 py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold">Ya, Hapus</button>
             </div>
         </div>
     </div>
@@ -1074,6 +1097,15 @@
             document.getElementById('popoverAiName').textContent = aiName;
             document.getElementById('settingsMainAvatar').innerHTML = getAvatarSvg('main', 'w-24 h-24');
 
+            // Badge mode AI di header
+            const hasKey = Boolean(state.apiKey && state.apiKey.trim().length > 10);
+            const modeBadge = document.getElementById('aiModeBadge');
+            if (modeBadge) {
+                modeBadge.innerHTML = hasKey
+                    ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Gemini Aktif'
+                    : '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Mode Lokal';
+            }
+
             // Sync gender toggle buttons
             const isBoy = state.aiGender === 'boy';
             const activeCls = 'bg-brand-600 text-white border-brand-600 shadow-sm';
@@ -1087,10 +1119,16 @@
                 if (el) el.className = el.className.replace(/bg-\S+|text-\S+|border-\S+|shadow-sm|hover:border-brand-200/g, '').trim() + ' ' + (isBoy ? activeCls : inactiveCls);
             });
 
-            // Sync API Key input
+            // Sync API Key input & status
             const apiInput = document.getElementById('apiKeyInput');
             if (apiInput && document.activeElement !== apiInput) {
                 apiInput.value = state.apiKey || '';
+            }
+            const apiStatus = document.getElementById('apiStatusText');
+            if (apiStatus) {
+                apiStatus.textContent = hasKey
+                    ? 'Status: API Key tersimpan (siap dipakai untuk chat & TTS Gemini).'
+                    : 'Status: Belum ada API Key tersimpan (menggunakan mode lokal).';
             }
 
             // Update view aktif
@@ -1173,7 +1211,7 @@
             container.innerHTML = activeChats.map(c => {
                 const isActive = c.id === state.activeChatId;
                 const last = c.messages[c.messages.length - 1];
-                const preview = last ? last.text.replace(/\*\*/g, '').replace(/\n/g, ' ').slice(0, 42) + (last.text.length > 42 ? '…' : '') : '';
+                const preview = last ? last.text.replace(/\*\*/g, '').replace(/\n/g, ' ').slice(0, 42) + (last.text.length > 42 ? '…' : '') : 'Belum ada pesan';
                 return `
                 <button onclick="selectChat('${c.id}')" class="w-full flex items-center gap-2.5 p-2.5 rounded-2xl text-left transition ${isActive ? 'bg-brand-50 border border-brand-200/70' : 'hover:bg-[#F7F6FC] border border-transparent'}">
                     <div class="w-11 h-11 rounded-full bg-white border border-[#EFEBF8] flex items-center justify-center flex-shrink-0 overflow-visible">${getAvatarSvg(c.avatarType, 'w-10 h-10')}</div>
@@ -1204,6 +1242,13 @@
             document.getElementById('rightPanelBio').textContent = chat.bio || 'Asisten spesialis TikTok Affiliate.';
 
             const msgBox = document.getElementById('messagesContainer');
+            if (!chat.messages.length) {
+                msgBox.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center py-12 px-4 text-muted">
+                    <p class="text-sm font-bold text-ink">Percakapan kosong</p>
+                    <p class="text-xs mt-1">Ketik perintah atau upload foto produk untuk mulai obrolan baru.</p>
+                </div>`;
+                return;
+            }
             msgBox.innerHTML = chat.messages.map(m => {
                 const isUser = m.role === 'user';
                 const formatted = formatMarkdown(m.text);
@@ -1328,7 +1373,6 @@
             const chat = getActiveChat();
             if (chat) chat.unread = 0;
             state.activeView = 'chats';
-            // Responsive mobile switch
             if (window.innerWidth < 768) {
                 document.getElementById('chatListPanel').classList.add('hidden');
                 document.getElementById('chatRoomPanel').classList.remove('hidden');
@@ -1399,7 +1443,39 @@
             if (p.includes('skrip') || p.includes('video') || p.includes('30 detik')) {
                 return `**Skrip TikTok 30 Detik (Siap Rekam):**\n\n- **Hook (0–3 dtk):** "Nyesel banget baru nemu produk ini padahal murah banget!"\n- **Masalah (3–10 dtk):** "Dulu tiap hari ribet banget gara-gara masalah yang sama terus."\n- **Solusi & Demo (10–22 dtk):** "Pas coba pakai produk ini, langsung kerasa bedanya. Praktis, rapi, dan awet."\n- **CTA (22–30 dtk):** "Mumpung stoknya masih aman, cek langsung di keranjang kuning pojok kiri bawah ya!"`;
             }
-            return `Siap bro! Aku tangkap maksudmu soal **"${prompt}"**.\n\nSaran eksekusi cepat untuk **TikTok Affiliate**:\n1. Buka video dengan **Hook 3 detik** yang langsung tunjukkan masalah atau hasil.\n2. Gunakan bahasa santai seperti cerita ke teman (bukan bahasa iklan kaku).\n3. Tutup dengan ajakan cek **keranjang kuning** secara halus.\n\n*(Tip: Jika ingin jawaban AI penuh dari Google Gemini, tempel API Key kamu di menu Pengaturan.)*`;
+            return `Siap bro! Aku tangkap maksudmu soal **"${prompt}"**.\n\nSaran eksekusi cepat untuk **TikTok Affiliate**:\n1. Buka video dengan **Hook 3 detik** yang langsung tunjukkan masalah atau hasil.\n2. Gunakan bahasa santai seperti cerita ke teman (bukan bahasa iklan kaku).\n3. Tutup dengan ajakan cek **keranjang kuning** secara halus.`;
+        }
+
+        async function callGeminiText(promptText, imageDataUrl = null) {
+            const key = (state.apiKey || '').trim();
+            if (!key) return { ok: false, error: 'API Key kosong' };
+
+            const parts = [{
+                text: `Kamu adalah ${getAiDisplayName()}, asisten pribadi TikTok Affiliate yang santai, praktis, dan berbahasa Indonesia. Jawab variatif, tajam, dan langsung bisa dipakai:\n${promptText}`
+            }];
+
+            if (imageDataUrl && imageDataUrl.startsWith('data:')) {
+                const match = imageDataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+                if (match) {
+                    parts.push({
+                        inlineData: { mimeType: match[1], data: match[2] }
+                    });
+                }
+            }
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts }] })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                return { ok: false, error: data?.error?.message || `HTTP ${res.status}` };
+            }
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (!text) return { ok: false, error: 'Respons Gemini kosong' };
+            return { ok: true, text };
         }
 
         async function processUserMessage(text) {
@@ -1423,29 +1499,24 @@
             persistState();
             renderAll();
 
-            // Jawaban AI (Gemini jika API Key tersedia, fallback lokal jika tidak)
             let replyText = '';
-            if (state.apiKey && state.apiKey.trim().length > 10) {
+            const hasKey = Boolean(state.apiKey && state.apiKey.trim().length > 10);
+
+            if (hasKey) {
                 try {
-                    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
-                    const res = await fetch(url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{
-                                parts: [{
-                                    text: `Kamu adalah ${getAiDisplayName()}, asisten pribadi TikTok Affiliate yang santai, praktis, dan berbahasa Indonesia. Jawab ringkas dan langsung bisa dipakai:\n${userMsg.text}`
-                                }]
-                            }]
-                        })
-                    });
-                    const data = await res.json();
-                    replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    showToast('Menghubungi Gemini AI...');
+                    const apiRes = await callGeminiText(userMsg.text, userMsg.image);
+                    if (apiRes.ok) {
+                        replyText = apiRes.text;
+                    } else {
+                        showToast(`Gemini gagal: ${apiRes.error}`);
+                        replyText = `⚠️ **Gemini Error:** ${apiRes.error}\n\n*(Sementara pakai jawaban lokal)*\n\n` + generateLocalReply(userMsg.text);
+                    }
                 } catch (e) {
-                    replyText = '';
+                    showToast('Koneksi Gemini gagal (cek jaringan/key).');
+                    replyText = `⚠️ **Koneksi Gemini gagal.**\n\n*(Sementara pakai jawaban lokal)*\n\n` + generateLocalReply(userMsg.text);
                 }
-            }
-            if (!replyText) {
+            } else {
                 replyText = generateLocalReply(userMsg.text);
             }
 
@@ -1552,7 +1623,6 @@
         }
 
         async function speakText(raw) {
-            // Hentikan audio sebelumnya jika masih berjalan
             if (currentAudioObj) {
                 currentAudioObj.pause();
                 currentAudioObj = null;
@@ -1566,7 +1636,6 @@
                 .trim();
             if (!clean) return;
 
-            // Jika API Key diisi di Pengaturan, gunakan suara AI natural Gemini TTS
             if (state.apiKey && state.apiKey.trim().length > 10) {
                 try {
                     showToast('Menyiapkan suara AI Gemini...');
@@ -1620,7 +1689,6 @@
                 }
             }
 
-            // Fallback: Suara browser HP dengan pengaturan intonasi lebih halus
             if (!('speechSynthesis' in window)) {
                 showToast('Browser tidak mendukung suara otomatis.');
                 return;
@@ -1669,8 +1737,29 @@
 
         function openNewCampaignModal() { document.getElementById('newCampaignModal').classList.remove('hidden'); }
         function openAddProductModal() { document.getElementById('addProductModal').classList.remove('hidden'); }
+        function openClearAllChatsModal() { document.getElementById('confirmClearChatsModal').classList.remove('hidden'); }
         function openResetModal() { document.getElementById('confirmResetModal').classList.remove('hidden'); }
         function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function clearCurrentChatMessages() {
+            const chat = getActiveChat();
+            if (!chat) return;
+            chat.messages = [];
+            persistState();
+            renderAll();
+            showToast(`Percakapan di ${chat.name} dikosongkan.`);
+        }
+
+        function clearAllChats() {
+            state.chats.forEach(c => {
+                c.messages = [];
+                c.unread = 0;
+            });
+            closeModal('confirmClearChatsModal');
+            persistState();
+            renderAll();
+            showToast('Semua percakapan berhasil dihapus!');
+        }
 
         function createNewCampaign() {
             const name = document.getElementById('newCampName').value.trim();
@@ -1725,7 +1814,33 @@
         function saveApiKey() {
             state.apiKey = document.getElementById('apiKeyInput').value.trim();
             persistState();
+            renderAll();
             showToast('API Key disimpan di browser ini!');
+        }
+
+        async function testApiKey() {
+            const val = document.getElementById('apiKeyInput').value.trim();
+            if (val) {
+                state.apiKey = val;
+                persistState();
+            }
+            if (!state.apiKey || state.apiKey.trim().length < 10) {
+                return showToast('Tempel API Key Gemini dulu ya!');
+            }
+            showToast('Mengetes koneksi Gemini...');
+            try {
+                const res = await callGeminiText('Balas dengan 1 kalimat singkat: Koneksi Gemini sukses.');
+                if (res.ok) {
+                    document.getElementById('apiStatusText').textContent = 'Status: Terhubung ke Gemini (' + res.text.slice(0, 60) + ')';
+                    showToast('Koneksi Gemini sukses!');
+                } else {
+                    document.getElementById('apiStatusText').textContent = 'Status: Gagal — ' + res.error;
+                    showToast('Gagal: ' + res.error);
+                }
+            } catch (e) {
+                document.getElementById('apiStatusText').textContent = 'Status: Gagal menghubungi server Gemini.';
+                showToast('Gagal menghubungi Gemini.');
+            }
         }
 
         function openLoginModal() {
@@ -1786,20 +1901,8 @@
             if (state.apiKey && state.apiKey.trim().length > 10) {
                 try {
                     showToast('AI sedang menganalisa akun TikTok...');
-                    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
-                    const res = await fetch(url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{
-                                parts: [{
-                                    text: `Kamu adalah analis TikTok Affiliate. Analisa akun ${t.handle || '@belum_diisi'} dengan metrik: views=${t.views}, klik_keranjang=${t.clicks} (CTR ${ctr}%), order=${t.orders} (CVR ${cvr}%), komisi=Rp${t.commission}. Berikan keputusan tegas (SCALE / REPOST / GANTI HOOK / STOP) dan 3 langkah aksi singkat dalam Bahasa Indonesia.`
-                                }]
-                            }]
-                        })
-                    });
-                    const data = await res.json();
-                    decision = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const apiRes = await callGeminiText(`Analisa akun ${t.handle || '@belum_diisi'} dengan metrik: views=${t.views}, klik_keranjang=${t.clicks} (CTR ${ctr}%), order=${t.orders} (CVR ${cvr}%), komisi=Rp${t.commission}. Berikan keputusan tegas (SCALE / REPOST / GANTI HOOK / STOP) dan 3 langkah aksi singkat.`);
+                    if (apiRes.ok) decision = apiRes.text;
                 } catch (e) {
                     decision = '';
                 }
