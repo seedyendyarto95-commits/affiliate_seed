@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>AffiliFlow AI — Asisten Pribadi TikTok Affiliate</title>
+
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#F5F3FF',
+                            100: '#ECE8FF',
+                            200: '#DDD6FE',
+                            300: '#C4B5FD',
+                            400: '#A78BFA',
+                            500: '#7C69EF',
+                            600: '#654FE2',
+                            700: '#533DC9'
+                        },
+                        ink: '#231E38',
+                        muted: '#7B7491'
+                    },
+                    boxShadow: {
+                        card: '0 14px 40px rgba(72, 54, 152, 0.08)',
+                        soft: '0 6px 22px rgba(72, 54, 152, 0.06)',
+                        btn: '0 10px 24px rgba(101, 79, 226, 0.28)'
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #FFFFFF;
+            color: #231E38;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar halus */
+        .soft-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .soft-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .soft-scroll::-webkit-scrollbar-thumb {
+            background: rgba(124, 105, 239, 0.22);
+            border-radius: 999px;
+        }
+        .soft-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(124, 105, 239, 0.42);
+        }
+
+        /* Tombol Utama Gradasi Violet */
+        .btn-violet-grad {
+            background: linear-gradient(135deg, #8F7BF6 0%, #6D56E8 62%, #5B44D6 100%);
+        }
+        .btn-violet-grad:hover {
+            filter: brightness(1.05);
+        }
+
+        /* Ring pulsing pada avatar AI pojok kanan atas */
+        @keyframes softPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(124, 105, 239, 0.28); }
+            50% { box-shadow: 0 0 0 7px rgba(124, 105, 239, 0); }
+        }
+        .ai-avatar-ring {
+            animation: softPulse 2.6s infinite ease-in-out;
+        }
+        .avatar-speaking-ring {
+            box-shadow: 0 0 0 4px rgba(124, 105, 239, 0.34), 0 0 18px rgba(101, 79, 226, 0.38) !important;
+        }
+
+        /* Animasi Popover */
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .pop-in {
+            animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Animasi Karakter Boneka Hitam Daun Hijau */
+        @keyframes headBob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+        }
+        @keyframes blinkEye {
+            0%, 92%, 100% { transform: scaleY(1); }
+            95% { transform: scaleY(0.12); }
+        }
+        @keyframes handWave {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-16deg); }
+            55% { transform: rotate(8deg); }
+            80% { transform: rotate(-12deg); }
+        }
+        @keyframes leafSway {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(7deg); }
+        }
+        @keyframes mouthTalk {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(2.2); }
+        }
+        @keyframes floatBadge {
+            0%, 100% { transform: translate(118px, 14px) rotate(-2deg); }
+            50% { transform: translate(118px, 8px) rotate(2deg); }
+        }
+
+        .av-head-bob {
+            animation: headBob 3.2s ease-in-out infinite;
+        }
+        .av-head-bob-alt {
+            animation: headBob 2.8s ease-in-out infinite 0.5s;
+        }
+        .av-blink {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: blinkEye 4.2s infinite;
+        }
+        .av-wave {
+            transform-box: fill-box;
+            transform-origin: 92% 82%;
+            animation: handWave 2.4s ease-in-out infinite;
+        }
+        .av-leaf-sway {
+            transform-box: fill-box;
+            transform-origin: 8% 96%;
+            animation: leafSway 3.1s ease-in-out infinite;
+        }
+        .av-mouth {
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .is-speaking .av-mouth {
+            animation: mouthTalk 0.28s ease-in-out infinite;
+        }
+        .is-speaking .av-wave {
+            animation-duration: 0.9s;
+        }
+        .is-speaking .av-leaf-sway {
+            animation-duration: 1.1s;
+        }
+        .av-coin-badge {
+            animation: floatBadge 2.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-full bg-white flex flex-col lg:flex-row lg:p-3 lg:gap-3 overflow-hidden">
+
+    <!-- OVERLAY MOBILE SIDEBAR -->
+    <div id="mobileOverlay" onclick="closeMobileDrawers()" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-[2px] z-30 lg:hidden"></div>
+
+    <!-- ======================================================
+         1. SIDEBAR KIRI (Navigasi + Maskot Daun Hijau)
+    ======================================================= -->
+    <aside id="leftSidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-[248px] lg:w-[228px] xl:w-[242px] flex-shrink-0 bg-white lg:rounded-[28px] shadow-card border-r lg:border border-[#EFEBF8] flex flex-col p-3.5 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+        <!-- Logo -->
+        <div class="flex items-center justify-between px-1.5 mb-3.5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-2xl btn-violet-grad shadow-btn flex items-center justify-center text-white">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-[15px] font-extrabold text-ink leading-none">AffiliFlow</h1>
+                    <p class="text-[10px] font-semibold text-brand-600 mt-0.5">TikTok AI Studio</p>
+                </div>
+            </div>
+            <button onclick="closeMobileDrawers()" class="lg:hidden p-1.5 rounded-xl hover:bg-brand-50 text-muted">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Tombol Kampanye Baru -->
+        <button onclick="openNewCampaignModal()" class="w-full py-2.5 px-3.5 rounded-2xl btn-violet-grad text-white text-[13px] font-bold shadow-btn flex items-center justify-center gap-2 transition active:scale-[0.98] mb-3.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Kampanye Baru</span>
+        </button>
+
+        <!-- Menu Navigasi -->
+        <nav class="space-y-1 flex-1 overflow-y-auto soft-scroll pr-0.5">
+            <button onclick="switchView('chats')" data-nav="chats" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-[13px] font-semibold transition">
+                <span class="flex items-center gap-2.5">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    <span>Ruang AI</span>
+                </span>
+                <span id="navUnreadBadge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+            </button>
+            <button onclick="switchView('niches')" data-nav="niches" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-[13px] font-semibold transition">
+                <span class="flex items-center gap-2.5">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    <span>Grup Niche</span>
+                </span>
+            </button>
+            <button onclick="switchView('products')" data-nav="products" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-[13px] font-semibold transition">
+                <span class="flex items-center gap-2.5">
+                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    <span>Bank Produk</span>
+                </span>
+                <span id="navProductsBadge" class="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-100 text-brand-700 text-[10px] font-bold flex items-center justify-center">0</span>
+            </button>
+            <button onclick="switchView('starred')" data-nav="starred" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-[13px] font-semibold transition">
+                <span class="flex items-center gap-2.5">
+                    <i data-lucide="star" class="w-4 h-4"></i>
+                    <span>Skrip Favorit</span>
+                </span>
+                <span id="navStarredBadge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold flex items-center justify-center">0</span>
+            </button>
+            <button onclick="switchView('archived')" data-nav="archived" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-[13px] font-semibold transition">
+                <span class="flex items-center gap-2.5">
+                    <i data-lucide="archive" class="w-4 h-4"></i>
+                    <span>Arsip</span>
+                </span>
+            </button>
+            <button onclick="switchView('settings')" data-nav="settings" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-[13px] font-semibold transition">
+                <span class="flex items-center gap-2.5">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Pengaturan</span>
+                </span>
+            </button>
+        </nav>
+
+        <!-- Maskot Bawah (Boneka Hitam Daun Hijau, Tanpa Background) -->
+        <div class="mt-2 pt-1.5 hidden sm:flex flex-col items-center select-none flex-shrink-0">
+            <div class="w-full rounded-[24px] bg-[#FAF9FE] border border-[#EFEBF8] p-2 flex flex-col items-center">
+                <svg viewBox="0 0 180 124" class="w-36 h-[92px] overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="mascotBody" cx="38%" cy="28%" r="72%" fx="34%" fy="24%">
+                            <stop offset="0%" stop-color="#524E4B"/>
+                            <stop offset="32%" stop-color="#353331"/>
+                            <stop offset="70%" stop-color="#1F1D1C"/>
+                            <stop offset="100%" stop-color="#111010"/>
+                        </radialGradient>
+                        <radialGradient id="mascotFace" cx="45%" cy="35%" r="68%">
+                            <stop offset="0%" stop-color="#FFF7E6"/>
+                            <stop offset="68%" stop-color="#F6E5C3"/>
+                            <stop offset="100%" stop-color="#E5CB9A"/>
+                        </radialGradient>
+                        <linearGradient id="mascotLeaf" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#445E21"/>
+                            <stop offset="48%" stop-color="#698C3A"/>
+                            <stop offset="100%" stop-color="#8EB459"/>
+                        </linearGradient>
+                    </defs>
+                    <g class="av-coin-badge">
+                        <rect x="0" y="0" width="48" height="22" rx="11" fill="#FFFFFF" stroke="#7C69EF" stroke-width="1.6"/>
+                        <text x="24" y="14.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#654FE2">FYP ++</text>
+                    </g>
+                    <g transform="translate(26, 6)">
+                        <ellipse cx="60" cy="111.5" rx="27" ry="3.2" fill="#1F1C1A" opacity="0.10"/>
+                        <ellipse cx="48.5" cy="105" rx="9.5" ry="6" fill="#1C1A19"/>
+                        <ellipse cx="71.5" cy="105" rx="9.5" ry="6" fill="#1C1A19"/>
+                        <g class="av-head-bob">
+                            <g class="av-leaf-sway">
+                                <path d="M68 27 C69 16, 80 7, 97 6 C97 22, 85 31, 70 28 Z" fill="url(#mascotLeaf)"/>
+                                <path d="M69 27 C77 20, 86 14, 94.5 9.2" stroke="#39521B" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+                            </g>
+                            <path d="M87.5 64 C95.5 68, 102 76, 101 84 C100 89, 94 89, 90 83 C88 80, 86 76, 85 73 Z" fill="url(#mascotBody)"/>
+                            <g class="av-wave">
+                                <path d="M32 72 C22 72, 13 65, 12 56 C11.5 48.5, 19 46, 24.5 50.5 C29 54, 32 59, 34 64 Z" fill="url(#mascotBody)"/>
+                            </g>
+                            <path d="M60 22 C80.5 22, 93 39, 93 66 C93 90.5, 80.5 104, 60 104 C39.5 104, 27 90.5, 27 66 C27 39, 39.5 22, 60 22 Z" fill="url(#mascotBody)"/>
+                            <rect x="35.5" y="39.5" width="49" height="33" rx="16.5" fill="#100F0E" opacity="0.38"/>
+                            <rect x="36.5" y="40.5" width="47" height="31" rx="15.5" fill="url(#mascotFace)"/>
+                            <g class="av-blink">
+                                <ellipse cx="49" cy="56" rx="3.4" ry="5.1" fill="#1A1817"/>
+                                <ellipse cx="71" cy="56" rx="3.4" ry="5.1" fill="#1A1817"/>
+                            </g>
+                            <g class="av-mouth">
+                                <path d="M56.2 59.8 C57.6 63.4, 62.4 63.4, 63.8 59.8" stroke="#1A1817" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                            </g>
+                        </g>
+                    </g>
+                </svg>
+                <p class="text-[10.5px] font-bold text-brand-700 text-center leading-tight">Fokus cuan TikTok 🔥</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ======================================================
+         2. MAIN WORKSPACE WRAPPER
+    ======================================================= -->
+    <div class="flex-1 flex flex-col min-w-0 h-full bg-white lg:rounded-[28px] lg:shadow-card lg:border lg:border-[#EFEBF8] overflow-hidden">
+
+        <!-- TOP HEADER -->
+        <header class="relative z-20 flex items-center justify-between gap-2.5 px-3 sm:px-5 py-2.5 sm:py-3 bg-white border-b border-[#EFEBF8] flex-shrink-0">
+            <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                <button onclick="openMobileSidebar()" class="lg:hidden p-2 rounded-xl bg-brand-50 text-brand-700 flex-shrink-0">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="relative flex-1 max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input id="globalSearch" oninput="handleSearch(this.value)" type="text" placeholder="Cari skrip, produk, atau ruang AI..." class="w-full pl-9 pr-4 py-2 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-[13px] text-ink placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-brand-200 focus:bg-white transition">
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold border border-brand-100">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Siap GitHub Pages
+                </span>
+
+                <!-- Tombol Notifikasi -->
+                <button id="notifBtn" onclick="toggleNotifPopover(event)" class="relative w-10 h-10 rounded-2xl bg-[#F7F6FC] hover:bg-brand-50 border border-[#EFEBF8] flex items-center justify-center text-ink transition">
+                    <i data-lucide="bell" class="w-4.5 h-4.5"></i>
+                    <span id="notifBadge" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">2</span>
+                </button>
+
+                <!-- Tombol ASISTEN AI POJOK KANAN ATAS -->
+                <button id="topRightAiBtn" onclick="toggleMayaPopover(event)" class="flex items-center gap-2 pl-1 pr-2.5 sm:pr-3 py-1 rounded-full bg-brand-50 hover:bg-brand-100/80 border border-brand-200/80 transition ai-avatar-ring">
+                    <div id="topRightAiAvatar" class="w-9 h-9 rounded-full bg-white flex items-center justify-center overflow-visible flex-shrink-0"></div>
+                    <div class="hidden sm:block text-left leading-tight">
+                        <p id="topRightAiName" class="text-[12px] font-extrabold text-ink">Maya AI</p>
+                        <p class="text-[10px] font-semibold text-emerald-600">● Online</p>
+                    </div>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-brand-700 hidden sm:block"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- VIEW 1: RUANG AI (3 Kolom Kartu Putih Melayang) -->
+        <main id="viewChats" class="flex-1 flex min-h-0 overflow-hidden bg-white md:p-3 lg:p-3.5 md:gap-3 lg:gap-3.5">
+            <!-- Kolom Kiri Dalam: Daftar Ruang Kerja AI -->
+            <section id="chatListPanel" class="w-full md:w-[270px] lg:w-[258px] xl:w-[276px] flex-shrink-0 flex flex-col bg-white md:rounded-[24px] md:shadow-soft border-r md:border border-[#EFEBF8] min-h-0 overflow-hidden">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-[#F2EFFA]">
+                    <h2 class="text-[14px] font-extrabold text-ink">Ruang Kerja AI</h2>
+                    <span class="text-[11px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-full" id="chatCountBadge">6</span>
+                </div>
+                <div id="chatListContainer" class="flex-1 overflow-y-auto soft-scroll p-2.5 space-y-1.5">
+                    <!-- Dirender via JS -->
+                </div>
+                <div class="p-2.5 border-t border-[#F2EFFA]">
+                    <button onclick="switchView('archived')" class="w-full py-2 px-3 rounded-2xl bg-[#F7F6FC] hover:bg-brand-50 border border-[#EFEBF8] text-[12px] font-semibold text-muted hover:text-brand-700 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                        <span>Lihat Arsip Kampanye</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Kolom Tengah: Area Obrolan -->
+            <section id="chatRoomPanel" class="hidden md:flex flex-1 flex-col min-w-0 bg-white md:rounded-[24px] md:shadow-soft md:border border-[#EFEBF8] min-h-0 overflow-hidden">
+                <!-- Header Chat Aktif -->
+                <div class="flex items-center justify-between gap-2 px-3.5 sm:px-5 py-3 border-b border-[#F2EFFA] flex-shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <button onclick="backToChatListMobile()" class="md:hidden p-1.5 rounded-xl bg-brand-50 text-brand-700">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </button>
+                        <div id="activeChatAvatar" class="w-10 h-10 rounded-full bg-brand-50 border border-brand-100 flex items-center justify-center flex-shrink-0 overflow-visible"></div>
+                        <div class="min-w-0">
+                            <h3 id="activeChatName" class="text-[14px] font-extrabold text-ink truncate">Maya AI</h3>
+                            <p id="activeChatRole" class="text-[11px] font-semibold text-emerald-600 truncate">● Online • Asisten TikTok Pribadi</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button onclick="speakLastAssistantMessage()" title="Dengar Balasan AI" class="w-9 h-9 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 flex items-center justify-center transition">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="toggleRightInfoPanel()" title="Info Asisten" class="xl:hidden w-9 h-9 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 flex items-center justify-center transition">
+                            <i data-lucide="panel-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Area Pesan -->
+                <div id="messagesContainer" class="flex-1 overflow-y-auto soft-scroll p-3.5 sm:p-5 space-y-4 bg-white">
+                    <!-- Dirender via JS -->
+                </div>
+
+                <!-- Preview Lampiran Foto Produk -->
+                <div id="attachmentPreviewBar" class="hidden px-4 py-2 border-t border-[#F2EFFA] bg-brand-50/60 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <img id="attachmentPreviewImg" src="" alt="Preview" class="w-10 h-10 rounded-xl object-cover border border-brand-200">
+                        <div class="min-w-0">
+                            <p id="attachmentPreviewName" class="text-[12px] font-bold text-ink truncate">produk.jpg</p>
+                            <p class="text-[10.5px] text-brand-700">Siap dibuatkan skrip TikTok FYP</p>
+                        </div>
+                    </div>
+                    <button onclick="clearAttachment()" class="p-1.5 rounded-xl bg-white text-muted hover:text-rose-600 border border-[#EFEBF8]">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Input Chat -->
+                <form onsubmit="handleSendMessage(event)" class="p-3 sm:p-3.5 border-t border-[#F2EFFA] bg-white flex items-center gap-2 flex-shrink-0">
+                    <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+                    <button type="button" onclick="document.getElementById('fileInput').click()" title="Upload foto produk" class="w-10 h-10 rounded-2xl btn-violet-grad text-white shadow-btn flex items-center justify-center flex-shrink-0 transition active:scale-95">
+                        <i data-lucide="paperclip" class="w-4 h-4"></i>
+                    </button>
+                    <input id="chatInput" type="text" placeholder="Tulis perintah atau tempel info produk TikTok..." class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-[13px] text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-200 focus:bg-white transition">
+                    <button type="submit" class="w-10 h-10 rounded-2xl btn-violet-grad text-white shadow-btn flex items-center justify-center flex-shrink-0 transition active:scale-95">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Kolom Kanan: Profil Asisten -->
+            <aside id="rightInfoPanel" class="fixed xl:static inset-y-0 right-0 z-30 xl:z-10 w-[280px] xl:w-[252px] flex-shrink-0 bg-white xl:bg-transparent shadow-card xl:shadow-none flex flex-col p-4 xl:p-0 overflow-y-auto soft-scroll transform translate-x-full xl:translate-x-0 transition-transform duration-300 ease-out">
+                <div class="rounded-[24px] bg-white border border-[#EFEBF8] shadow-soft p-4 text-center">
+                    <div class="flex justify-end xl:hidden -mt-1 -mr-1 mb-1">
+                        <button onclick="toggleRightInfoPanel()" class="p-1.5 rounded-xl bg-brand-50 text-muted">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="rightPanelAvatar" class="w-24 h-24 mx-auto mb-2.5 flex items-center justify-center overflow-visible"></div>
+                    <h4 id="rightPanelName" class="text-[15px] font-extrabold text-ink">Maya AI</h4>
+                    <p id="rightPanelRole" class="text-[11px] font-semibold text-emerald-600 mt-0.5">● Online • TikTok Affiliate</p>
+
+                    <div class="grid grid-cols-4 gap-1.5 mt-4">
+                        <button onclick="speakLastAssistantMessage()" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 transition">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            <span class="text-[9.5px] font-bold">Suara</span>
+                        </button>
+                        <button onclick="switchView('products')" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 transition">
+                            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                            <span class="text-[9.5px] font-bold">Produk</span>
+                        </button>
+                        <button onclick="switchView('starred')" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 transition">
+                            <i data-lucide="star" class="w-4 h-4"></i>
+                            <span class="text-[9.5px] font-bold">Favorit</span>
+                        </button>
+                        <button onclick="openResetModal()" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-brand-50 hover:bg-rose-50 text-brand-700 hover:text-rose-600 transition">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span class="text-[9.5px] font-bold">Reset</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pilihan Gaya Suara AI -->
+                <div class="rounded-[22px] bg-white border border-[#EFEBF8] shadow-soft p-3.5 mt-3">
+                    <p class="text-[11px] font-extrabold text-ink uppercase tracking-wide mb-2">Gaya Suara AI</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setAiGender('girl')" id="btnGenderGirl" class="py-2 px-2 rounded-2xl border text-[11.5px] font-bold transition">Cewek</button>
+                        <button onclick="setAiGender('boy')" id="btnGenderBoy" class="py-2 px-2 rounded-2xl border text-[11.5px] font-bold transition">Cowok</button>
+                    </div>
+                </div>
+
+                <!-- Spesialisasi -->
+                <div class="rounded-[22px] bg-white border border-[#EFEBF8] shadow-soft p-3.5 mt-3">
+                    <p class="text-[11px] font-extrabold text-ink uppercase tracking-wide mb-1.5">Spesialisasi</p>
+                    <p id="rightPanelBio" class="text-[12px] text-muted leading-relaxed">Otak utama serba bisa untuk riset produk viral, bikin hook FYP, skrip 30 detik, dan caption keranjang kuning.</p>
+                </div>
+
+                <!-- Prompt Cepat -->
+                <div class="rounded-[22px] bg-white border border-[#EFEBF8] shadow-soft p-3.5 mt-3">
+                    <p class="text-[11px] font-extrabold text-ink uppercase tracking-wide mb-2">Aksi Cepat TikTok</p>
+                    <div class="space-y-1.5">
+                        <button onclick="sendQuickPrompt('Berikan 5 ide produk TikTok Shop yang gampang viral minggu ini beserta alasan belinya.')" class="w-full text-left px-3 py-2 rounded-xl bg-[#F7F6FC] hover:bg-brand-50 text-[11.5px] font-semibold text-ink transition">🔥 5 Ide Produk Viral</button>
+                        <button onclick="sendQuickPrompt('Buatkan skrip TikTok 30 detik struktur Hook-Masalah-Solusi-CTA keranjang kuning.')" class="w-full text-left px-3 py-2 rounded-xl bg-[#F7F6FC] hover:bg-brand-50 text-[11.5px] font-semibold text-ink transition">🎬 Skrip Video 30 Detik</button>
+                        <button onclick="sendQuickPrompt('Buatkan 7 ide hook pembuka 3 detik pertama yang bikin orang berhenti scroll.')" class="w-full text-left px-3 py-2 rounded-xl bg-[#F7F6FC] hover:bg-brand-50 text-[11.5px] font-semibold text-ink transition">🪝 7 Hook Anti-Scroll</button>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- VIEW 2: GRUP NICHE TIKTOK -->
+        <section id="viewNiches" class="hidden flex-1 overflow-y-auto soft-scroll p-4 sm:p-6 bg-white">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="text-xl font-extrabold text-ink">Grup Niche TikTok</h2>
+                <p class="text-xs sm:text-sm text-muted mt-0.5 mb-5">Pilih niche untuk langsung membuka template prompt & strategi konten FYP.</p>
+                <div id="nichesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: BANK PRODUK -->
+        <section id="viewProducts" class="hidden flex-1 overflow-y-auto soft-scroll p-4 sm:p-6 bg-white">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-ink">Bank Produk TikTok</h2>
+                        <p class="text-xs sm:text-sm text-muted mt-0.5">Simpan produk andalanmu, lalu 1 klik langsung kirim ke AI untuk dibuatkan skrip.</p>
+                    </div>
+                    <button onclick="openAddProductModal()" class="py-2.5 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn flex items-center justify-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Tambah Produk</span>
+                    </button>
+                </div>
+                <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: SKRIP FAVORIT -->
+        <section id="viewStarred" class="hidden flex-1 overflow-y-auto soft-scroll p-4 sm:p-6 bg-white">
+            <div class="max-w-3xl mx-auto">
+                <h2 class="text-xl font-extrabold text-ink">Skrip Favorit</h2>
+                <p class="text-xs sm:text-sm text-muted mt-0.5 mb-5">Kumpulan skrip & ide terbaik yang sudah kamu beri tanda bintang.</p>
+                <div id="starredList" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 5: ARSIP -->
+        <section id="viewArchived" class="hidden flex-1 overflow-y-auto soft-scroll p-4 sm:p-6 bg-white">
+            <div class="max-w-3xl mx-auto">
+                <h2 class="text-xl font-extrabold text-ink">Arsip Kampanye</h2>
+                <p class="text-xs sm:text-sm text-muted mt-0.5 mb-5">Obrolan kampanye yang disimpan rapi.</p>
+                <div id="archivedList" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 6: PENGATURAN -->
+        <section id="viewSettings" class="hidden flex-1 overflow-y-auto soft-scroll p-4 sm:p-6 bg-white">
+            <div class="max-w-3xl mx-auto space-y-4 pb-8">
+                <div>
+                    <h2 class="text-xl font-extrabold text-ink">Pengaturan & GitHub Pages</h2>
+                    <p class="text-xs sm:text-sm text-muted mt-0.5">Atur gaya suara AI, API Key pribadi (opsional), dan penyimpanan lokal browser.</p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft">
+                    <h3 class="text-sm font-extrabold text-ink mb-3">Karakter & Gaya Suara AI</h3>
+                    <div class="flex flex-col sm:flex-row items-center gap-4">
+                        <div id="settingsMainAvatar" class="w-24 h-24 flex items-center justify-center flex-shrink-0"></div>
+                        <div class="flex-1 w-full text-center sm:text-left">
+                            <p class="text-sm font-extrabold text-ink">Asisten Pribadi AI (Edisi Daun Hijau)</p>
+                            <p class="text-xs text-muted mt-0.5 mb-3">Karakter hitam berdaun hijau tanpa background yang menemani kerja TikTok Affiliate kamu.</p>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button onclick="setAiGender('girl')" id="settingsGirlCard" class="rounded-2xl py-2.5 px-3 border-2 text-xs font-extrabold transition">Suara Cewek</button>
+                                <button onclick="setAiGender('boy')" id="settingsBoyCard" class="rounded-2xl py-2.5 px-3 border-2 text-xs font-extrabold transition">Suara Cowok</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-3">
+                    <h3 class="text-sm font-extrabold text-ink">API Key Gemini (Opsional)</h3>
+                    <p class="text-xs text-muted">Tanpa API Key pun mode asisten pintar bawaan tetap jalan penuh. Jika mau jawaban AI langsung dari Google Gemini, tempel key kamu di sini (tersimpan lokal di HP/laptopmu saja).</p>
+                    <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-4 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand-200">
+                    <button onclick="saveApiKey()" class="py-2 px-4 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Simpan API Key</button>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-[#EFEBF8] shadow-soft space-y-2">
+                    <h3 class="text-sm font-extrabold text-ink">Panduan Online Gratis di GitHub Pages</h3>
+                    <ol class="text-xs text-muted space-y-1.5 list-decimal pl-4 leading-relaxed">
+                        <li>Buat repository baru di GitHub (pilih Public).</li>
+                        <li>Upload file <strong class="text-ink">index.html</strong> ini ke repository tersebut.</li>
+                        <li>Buka menu <strong class="text-ink">Settings → Pages</strong>, lalu pilih Branch <strong class="text-ink">main</strong> dan klik <strong class="text-ink">Save</strong>.</li>
+                        <li>Tunggu sekitar 1 menit, link online gratis langsung aktif & bisa dibuka dari HP!</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ======================================================
+         POPOVER NOTIFIKASI (Fixed Paling Depan)
+    ======================================================= -->
+    <div id="notifPopover" class="hidden fixed top-[64px] sm:top-[72px] right-3 sm:right-20 w-[calc(100vw-24px)] max-w-[320px] bg-white rounded-[24px] shadow-card border border-[#EFEBF8] p-4 pop-in z-[70]">
+        <div class="flex items-center justify-between mb-2.5">
+            <h4 class="text-[13.5px] font-extrabold text-ink">Info Terbaru</h4>
+            <button onclick="closeAllPopovers()" class="p-1 rounded-lg hover:bg-brand-50 text-muted"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="space-y-2 text-xs">
+            <div class="p-2.5 rounded-2xl bg-brand-50 flex gap-2.5">
+                <span class="text-base">✨</span>
+                <div>
+                    <p class="font-bold text-ink">Tampilan Sudah Bersih!</p>
+                    <p class="text-muted mt-0.5">Background putih bersih + karakter daun hijau tanpa error.</p>
+                </div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-emerald-50 flex gap-2.5">
+                <span class="text-base">🚀</span>
+                <div>
+                    <p class="font-bold text-ink">Siap Upload ke GitHub</p>
+                    <p class="text-muted mt-0.5">Semua kode ada di 1 file <strong>index.html</strong> tunggal.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================
+         POPOVER ASISTEN AI POJOK KANAN ATAS (Fixed Paling Depan)
+    ======================================================= -->
+    <div id="mayaPopover" class="hidden fixed top-[64px] sm:top-[72px] right-3 sm:right-5 w-[calc(100vw-24px)] max-w-[340px] max-h-[calc(100dvh-88px)] overflow-y-auto soft-scroll bg-white rounded-[28px] shadow-card border border-brand-200/80 p-4 pop-in z-[70]">
+        <div class="flex items-start gap-3">
+            <div id="popoverAiAvatar" class="w-16 h-16 flex-shrink-0 flex items-center justify-center"></div>
+            <div class="flex-1 min-w-0 pt-0.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h4 id="popoverAiName" class="text-[14px] font-extrabold text-ink truncate">Maya AI</h4>
+                    <button onclick="closeAllPopovers()" class="p-1 rounded-lg hover:bg-brand-50 text-muted"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <p class="text-[10.5px] font-semibold text-emerald-600">● Online • Asisten TikTok Pribadi</p>
+                <p class="text-[11px] text-muted mt-1 leading-snug">Mau langsung bikin skrip FYP, riset produk, atau ganti suara?</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mt-3 p-1 rounded-2xl bg-brand-50 border border-brand-100">
+            <button onclick="setAiGender('girl')" id="popGenderGirl" class="py-1.5 rounded-xl text-[11px] font-bold transition">Suara Cewek</button>
+            <button onclick="setAiGender('boy')" id="popGenderBoy" class="py-1.5 rounded-xl text-[11px] font-bold transition">Suara Cowok</button>
+        </div>
+
+        <div class="mt-3 space-y-1.5">
+            <button onclick="sendQuickPrompt('Risetkan 3 produk TikTok Shop yang lagi naik daun untuk pemula.')" class="w-full text-left px-3 py-2 rounded-2xl bg-[#F7F6FC] hover:bg-brand-50 text-[12px] font-semibold text-ink transition">🔥 Cari Produk Gampang Laku</button>
+            <button onclick="sendQuickPrompt('Buatkan skrip TikTok 30 detik yang natural seperti review jujur teman.')" class="w-full text-left px-3 py-2 rounded-2xl bg-[#F7F6FC] hover:bg-brand-50 text-[12px] font-semibold text-ink transition">🎬 Bikin Skrip Review Jujur</button>
+            <button onclick="speakLastAssistantMessage(); closeAllPopovers();" class="w-full text-left px-3 py-2 rounded-2xl btn-violet-grad text-white text-[12px] font-bold shadow-btn flex items-center justify-center gap-2 transition">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                <span>Dengar Suara AI</span>
+            </button>
+        </div>
+
+        <form onsubmit="handlePopoverPrompt(event)" class="mt-3 flex gap-1.5">
+            <input id="popoverInput" type="text" placeholder="Tanya cepat ke AI..." class="flex-1 px-3 py-2 rounded-xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs focus:outline-none focus:ring-2 focus:ring-brand-200">
+            <button type="submit" class="px-3 py-2 rounded-xl btn-violet-grad text-white text-xs font-bold">Kirim</button>
+        </form>
+    </div>
+
+    <!-- ======================================================
+         MODALS
+    ======================================================= -->
+    <div id="newCampaignModal" class="hidden fixed inset-0 z-[80] bg-ink/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-[28px] shadow-card border border-[#EFEBF8] w-full max-w-sm p-5 pop-in">
+            <h3 class="text-[15px] font-extrabold text-ink mb-1">Kampanye TikTok Baru</h3>
+            <p class="text-xs text-muted mb-4">Buat ruang obrolan khusus untuk 1 produk atau niche.</p>
+            <div class="space-y-3">
+                <input id="newCampName" type="text" placeholder="Nama kampanye (cth: Skincare Glass Skin)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs focus:outline-none focus:ring-2 focus:ring-brand-200">
+                <input id="newCampRole" type="text" placeholder="Fokus (cth: Target 100 pcs / minggu)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs focus:outline-none focus:ring-2 focus:ring-brand-200">
+            </div>
+            <div class="flex gap-2 mt-4">
+                <button onclick="closeModal('newCampaignModal')" class="flex-1 py-2.5 rounded-2xl bg-brand-50 text-brand-700 text-xs font-bold">Batal</button>
+                <button onclick="createNewCampaign()" class="flex-1 py-2.5 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Buat Ruang</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="addProductModal" class="hidden fixed inset-0 z-[80] bg-ink/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-[28px] shadow-card border border-[#EFEBF8] w-full max-w-sm p-5 pop-in">
+            <h3 class="text-[15px] font-extrabold text-ink mb-1">Tambah Produk TikTok</h3>
+            <p class="text-xs text-muted mb-4">Simpan detail produk biar mudah dibuatkan skrip kapan saja.</p>
+            <div class="space-y-2.5">
+                <input id="prodName" type="text" placeholder="Nama produk" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs focus:outline-none focus:ring-2 focus:ring-brand-200">
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="prodPrice" type="text" placeholder="Harga (cth: Rp 79.000)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs focus:outline-none focus:ring-2 focus:ring-brand-200">
+                    <input id="prodCommission" type="text" placeholder="Komisi (cth: 15%)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs focus:outline-none focus:ring-2 focus:ring-brand-200">
+                </div>
+                <input id="prodLink" type="text" placeholder="Link keranjang / TikTok Shop (opsional)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs focus:outline-none focus:ring-2 focus:ring-brand-200">
+            </div>
+            <div class="flex gap-2 mt-4">
+                <button onclick="closeModal('addProductModal')" class="flex-1 py-2.5 rounded-2xl bg-brand-50 text-brand-700 text-xs font-bold">Batal</button>
+                <button onclick="saveNewProduct()" class="flex-1 py-2.5 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirmResetModal" class="hidden fixed inset-0 z-[80] bg-ink/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-[28px] shadow-card border border-[#EFEBF8] w-full max-w-xs p-5 text-center pop-in">
+            <h3 class="text-[15px] font-extrabold text-ink">Reset Semua Data?</h3>
+            <p class="text-xs text-muted mt-1.5">Riwayat chat & produk akan kembali ke contoh awal.</p>
+            <div class="flex gap-2 mt-4">
+                <button onclick="closeModal('confirmResetModal')" class="flex-1 py-2.5 rounded-2xl bg-brand-50 text-brand-700 text-xs font-bold">Batal</button>
+                <button onclick="confirmResetAll()" class="flex-1 py-2.5 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Ya, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] px-4 py-2.5 rounded-2xl bg-ink text-white text-xs font-semibold shadow-card"></div>
+
+    <!-- ======================================================
+         JAVASCRIPT UTAMA
+    ======================================================= -->
+    <script>
+        const STORAGE_KEY = 'affiliflow_tiktok_v2';
+        let _avatarUid = 0;
+        let pendingAttachment = null;
+        let searchQuery = '';
+
+        // 1. AVATAR BONEKA HITAM DAUN HIJAU (100% Transparan)
+        function getAvatarSvg(type, sizeClass = 'w-full h-full') {
+            const uid = ++_avatarUid;
+
+            if (type === 'user') {
+                return `
+                <svg viewBox="0 0 120 120" class="${sizeClass}" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="usrBg_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#9A85F7"/>
+                            <stop offset="100%" stop-color="#6851E3"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="60" cy="60" r="52" fill="url(#usrBg_${uid})"/>
+                    <circle cx="60" cy="46" r="18" fill="#FFFFFF"/>
+                    <path d="M26 94 C30 74, 43 68, 60 68 C77 68, 90 74, 94 94 C85 105, 73 111, 60 111 C47 111, 35 105, 26 94 Z" fill="#FFFFFF"/>
+                </svg>`;
+            }
+
+            if (type === 'duo') {
+                return `
+                <svg viewBox="0 0 120 120" class="${sizeClass} overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="db_${uid}" cx="38%" cy="28%" r="72%">
+                            <stop offset="0%" stop-color="#524E4B"/>
+                            <stop offset="40%" stop-color="#2D2B29"/>
+                            <stop offset="100%" stop-color="#121110"/>
+                        </radialGradient>
+                        <radialGradient id="df_${uid}" cx="45%" cy="35%" r="68%">
+                            <stop offset="0%" stop-color="#FFF7E6"/>
+                            <stop offset="100%" stop-color="#E7CE9F"/>
+                        </radialGradient>
+                        <linearGradient id="dl_${uid}" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#445E21"/>
+                            <stop offset="100%" stop-color="#8EB459"/>
+                        </linearGradient>
+                    </defs>
+                    <g transform="translate(-4, 10) scale(0.72)">
+                        <ellipse cx="48" cy="105" rx="9" ry="5.8" fill="#181716"/>
+                        <ellipse cx="72" cy="105" rx="9" ry="5.8" fill="#181716"/>
+                        <g class="av-head-bob">
+                            <g class="av-leaf-sway"><path d="M68 27 C69 16, 80 7, 97 6 C97 22, 85 31, 70 28 Z" fill="url(#dl_${uid})"/></g>
+                            <g class="av-wave"><path d="M32 72 C22 72, 13 65, 12 56 C11.5 48.5, 19 46, 24.5 50.5 C29 54, 32 59, 34 64 Z" fill="url(#db_${uid})"/></g>
+                            <path d="M60 22 C80.5 22, 93 39, 93 66 C93 90.5, 80.5 104, 60 104 C39.5 104, 27 90.5, 27 66 C27 39, 39.5 22, 60 22 Z" fill="url(#db_${uid})"/>
+                            <rect x="36.5" y="40.5" width="47" height="31" rx="15.5" fill="url(#df_${uid})"/>
+                            <g class="av-blink">
+                                <ellipse cx="49" cy="56" rx="3.5" ry="5.2" fill="#1A1817"/>
+                                <ellipse cx="71" cy="56" rx="3.5" ry="5.2" fill="#1A1817"/>
+                            </g>
+                            <path d="M56.2 59.8 C57.6 63.4, 62.4 63.4, 63.8 59.8" stroke="#1A1817" stroke-width="2.9" stroke-linecap="round"/>
+                        </g>
+                    </g>
+                    <g transform="translate(38, 22) scale(0.72)">
+                        <ellipse cx="48" cy="105" rx="9" ry="5.8" fill="#181716"/>
+                        <ellipse cx="72" cy="105" rx="9" ry="5.8" fill="#181716"/>
+                        <g class="av-head-bob-alt">
+                            <g class="av-leaf-sway"><path d="M68 27 C69 16, 80 7, 97 6 C97 22, 85 31, 70 28 Z" fill="url(#dl_${uid})"/></g>
+                            <path d="M87.5 64 C95.5 68, 102 76, 101 84 C100 89, 94 89, 90 83 C88 80, 86 76, 85 73 Z" fill="url(#db_${uid})"/>
+                            <path d="M60 22 C80.5 22, 93 39, 93 66 C93 90.5, 80.5 104, 60 104 C39.5 104, 27 90.5, 27 66 C27 39, 39.5 22, 60 22 Z" fill="url(#db_${uid})"/>
+                            <rect x="36.5" y="40.5" width="47" height="31" rx="15.5" fill="url(#df_${uid})"/>
+                            <g class="av-blink">
+                                <ellipse cx="49" cy="56" rx="3.5" ry="5.2" fill="#1A1817"/>
+                                <ellipse cx="71" cy="56" rx="3.5" ry="5.2" fill="#1A1817"/>
+                            </g>
+                            <path d="M56.2 59.8 C57.6 63.4, 62.4 63.4, 63.8 59.8" stroke="#1A1817" stroke-width="2.9" stroke-linecap="round"/>
+                        </g>
+                    </g>
+                </svg>`;
+            }
+
+            return `
+            <svg viewBox="0 0 120 120" class="${sizeClass} overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <radialGradient id="lfBody_${uid}" cx="38%" cy="28%" r="72%" fx="34%" fy="24%">
+                        <stop offset="0%" stop-color="#524E4B"/>
+                        <stop offset="32%" stop-color="#353331"/>
+                        <stop offset="68%" stop-color="#1E1D1C"/>
+                        <stop offset="100%" stop-color="#111010"/>
+                    </radialGradient>
+                    <radialGradient id="lfFace_${uid}" cx="45%" cy="35%" r="68%">
+                        <stop offset="0%" stop-color="#FFF7E6"/>
+                        <stop offset="68%" stop-color="#F6E5C3"/>
+                        <stop offset="100%" stop-color="#E5CB9A"/>
+                    </radialGradient>
+                    <linearGradient id="lfLeaf_${uid}" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#435D20"/>
+                        <stop offset="48%" stop-color="#698C3A"/>
+                        <stop offset="100%" stop-color="#8FB55B"/>
+                    </linearGradient>
+                </defs>
+                <ellipse cx="60" cy="111.5" rx="26" ry="3.2" fill="#1F1C1A" opacity="0.10"/>
+                <ellipse cx="48.5" cy="105" rx="9.5" ry="6" fill="#1A1918"/>
+                <ellipse cx="71.5" cy="105" rx="9.5" ry="6" fill="#1A1918"/>
+                <g class="av-head-bob">
+                    <g class="av-leaf-sway">
+                        <path d="M68 27 C69 16, 80 7, 97 6 C97 22, 85 31, 70 28 Z" fill="url(#lfLeaf_${uid})"/>
+                        <path d="M69 27 C77 20, 86 14, 94.5 9.2" stroke="#39521B" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+                    </g>
+                    <path d="M87.5 64 C95.5 68, 102 76, 101 84 C100 89, 94 89, 90 83 C88 80, 86 76, 85 73 Z" fill="url(#lfBody_${uid})"/>
+                    <g class="av-wave">
+                        <path d="M32 72 C22 72, 13 65, 12 56 C11.5 48.5, 19 46, 24.5 50.5 C29 54, 32 59, 34 64 Z" fill="url(#lfBody_${uid})"/>
+                    </g>
+                    <path d="M60 22 C80.5 22, 93 39, 93 66 C93 90.5, 80.5 104, 60 104 C39.5 104, 27 90.5, 27 66 C27 39, 39.5 22, 60 22 Z" fill="url(#lfBody_${uid})"/>
+                    <rect x="35.5" y="39.5" width="49" height="33" rx="16.5" fill="#100F0E" opacity="0.38"/>
+                    <rect x="36.5" y="40.5" width="47" height="31" rx="15.5" fill="url(#lfFace_${uid})"/>
+                    <g class="av-blink">
+                        <ellipse cx="49" cy="56" rx="3.4" ry="5.1" fill="#1A1817"/>
+                        <ellipse cx="71" cy="56" rx="3.4" ry="5.1" fill="#1A1817"/>
+                        <ellipse cx="48.1" cy="54" rx="1.05" ry="1.35" fill="#FFFFFF" opacity="0.22"/>
+                        <ellipse cx="70.1" cy="54" rx="1.05" ry="1.35" fill="#FFFFFF" opacity="0.22"/>
+                    </g>
+                    <g class="av-mouth">
+                        <path d="M56.2 59.8 C57.6 63.4, 62.4 63.4, 63.8 59.8" stroke="#1A1817" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                    </g>
+                </g>
+            </svg>`;
+        }
+
+        // 2. DATA DEFAULT
+        const DEFAULT_STATE = {
+            aiGender: 'girl',
+            activeView: 'chats',
+            activeChatId: 'maya',
+            apiKey: '',
+            chats: [
+                {
+                    id: 'maya',
+                    name: 'Maya AI',
+                    role: 'Asisten TikTok Pribadi',
+                    bio: 'Otak utama serba bisa untuk riset produk viral, bikin hook FYP, skrip 30 detik, dan caption keranjang kuning.',
+                    avatarType: 'main',
+                    pinned: true,
+                    archived: false,
+                    unread: 0,
+                    messages: [
+                        {
+                            id: 'm1',
+                            role: 'assistant',
+                            text: 'Halo bro! Tampilan sudah bersih total dengan background **putih** dan karakter **boneka hitam berdaun hijau** tanpa background! 🌱✨\n\nDi sini kamu bisa:\n- Klik profil AI di **pojok kanan atas** buat perintah cepat & ganti **suara Cewek / Cowok**\n- Upload **screenshot produk TikTok Shop** pakai tombol klip ungu\n- Simpan daftar produk di **Bank Produk** lalu langsung bikinkan skrip FYP\n\nMau mulai eksekusi produk TikTok apa hari ini?',
+                            time: 'Baru saja',
+                            starred: false
+                        }
+                    ]
+                },
+                {
+                    id: 'budi',
+                    name: 'Budi • Riset Produk',
+                    role: 'Spesialis Produk Viral',
+                    bio: 'Membantu memilih produk TikTok Shop dengan komisi menarik, repeat order tinggi, dan mudah divisualisasikan.',
+                    avatarType: 'main',
+                    pinned: true,
+                    archived: false,
+                    unread: 1,
+                    messages: [
+                        {
+                            id: 'b1',
+                            role: 'assistant',
+                            text: 'Siap riset produk cuan bro! Sebutkan niche atau budget target pembelimu, nanti aku rekomendasikan produk yang cocok untuk keranjang kuning.',
+                            time: '10:30',
+                            starred: false
+                        }
+                    ]
+                },
+                {
+                    id: 'sari',
+                    name: 'Sari • Skrip & Hook',
+                    role: 'Copywriter FYP 30 Detik',
+                    bio: 'Meracik hook 3 detik pertama, naskah storytelling natural, dan CTA halus agar klik keranjang kuning naik.',
+                    avatarType: 'main',
+                    pinned: false,
+                    archived: false,
+                    unread: 0,
+                    messages: [
+                        {
+                            id: 's1',
+                            role: 'assistant',
+                            text: 'Hai! Kirim nama produk atau foto produknya, langsung aku buatkan skrip 30 detik lengkap dengan hook anti-scroll!',
+                            time: '09:45',
+                            starred: false
+                        }
+                    ]
+                },
+                {
+                    id: 'tim',
+                    name: 'Tim Konten Viral',
+                    role: 'Brainstorming Ide Harian',
+                    bio: 'Grup AI untuk menyusun ide konten 7 hari, angle video unik, dan format live pendek.',
+                    avatarType: 'duo',
+                    pinned: false,
+                    archived: false,
+                    unread: 0,
+                    messages: [
+                        {
+                            id: 't1',
+                            role: 'assistant',
+                            text: 'Konsistensi adalah kunci pecah telur di TikTok! Mau aku susunkan jadwal konten 7 hari ke depan?',
+                            time: 'Kemarin',
+                            starred: false
+                        }
+                    ]
+                },
+                {
+                    id: 'strategi',
+                    name: 'Strategi & Komisi',
+                    role: 'Perencana Target Cuan',
+                    bio: 'Membantu hitung target penjualan harian, estimasi komisi, dan evaluasi performa konten.',
+                    avatarType: 'main',
+                    pinned: false,
+                    archived: false,
+                    unread: 0,
+                    messages: [
+                        {
+                            id: 'st1',
+                            role: 'assistant',
+                            text: 'Punya target penghasilan bulan ini? Tulis angkanya, kita pecah jadi target harian yang realistis!',
+                            time: 'Kemarin',
+                            starred: false
+                        }
+                    ]
+                },
+                {
+                    id: 'raka',
+                    name: 'Raka • DM & Caption',
+                    role: 'SEO & Balasan Komentar',
+                    bio: 'Meracik caption kaya kata kunci pencarian TikTok, hashtag relevan, dan balasan komentar yang bikin closing.',
+                    avatarType: 'main',
+                    pinned: false,
+                    archived: false,
+                    unread: 0,
+                    messages: [
+                        {
+                            id: 'r1',
+                            role: 'assistant',
+                            text: 'Butuh caption SEO TikTok atau balasan komentar calon pembeli? Kirim saja pertanyaannya ke sini.',
+                            time: 'Min',
+                            starred: false
+                        }
+                    ]
+                }
+            ],
+            products: [
+                { id: 'p1', name: 'Serum Vitamin C Brightening 30ml', price: 'Rp 79.000', commission: '15%', link: '' },
+                { id: 'p2', name: 'Lampu Meja LED Minimalis Rechargeable', price: 'Rp 95.000', commission: '12%', link: '' }
+            ],
+            niches: [
+                { icon: '✨', title: 'Skincare & Kecantikan', desc: 'Cocok untuk demo sebelum-sesudah dan review jujur.', prompt: 'Buatkan 3 ide konten TikTok Shop untuk produk skincare pemula yang aman & gampang FYP.' },
+                { icon: '🏠', title: 'Alat Rumah Tangga Unik', desc: 'Konversi tinggi karena manfaat langsung terlihat di 3 detik.', prompt: 'Buatkan skrip video 20 detik untuk alat rumah tangga unik yang langsung bikin orang butuh.' },
+                { icon: '📱', title: 'Gadget & Aksesoris HP', desc: 'Mudah direkam dari meja kerja tanpa harus tampil wajah.', prompt: 'Berikan 5 ide video faceless TikTok untuk jualan aksesoris HP di keranjang kuning.' },
+                { icon: '👗', title: 'Fashion & OOTD', desc: 'Padukan mix-and-match dan rekomendasi tinggi/berat badan.', prompt: 'Buatkan struktur caption SEO dan hook video OOTD untuk meningkatkan klik keranjang kuning.' },
+                { icon: '🍳', title: 'Dapur & Peralatan Masak', desc: 'Konten tutorial singkat yang memicu save & checkout.', prompt: 'Buatkan ide skrip masak 30 detik yang menyelipkan produk alat dapur secara natural.' },
+                { icon: '🎁', title: 'Kado & Dekorasi Kamar', desc: 'Visual estetik gampang masuk FYP anak muda.', prompt: 'Buatkan 3 hook estetik untuk jualan dekorasi kamar minimalis di TikTok Shop.' }
+            ]
+        };
+
+        let state = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+                const parsed = JSON.parse(raw);
+                return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+            } catch (e) {
+                return JSON.parse(JSON.stringify(DEFAULT_STATE));
+            }
+        }
+
+        function persistState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                // ignore storage quota errors
+            }
+        }
+
+        function getActiveChat() {
+            return state.chats.find(c => c.id === state.activeChatId) || state.chats[0];
+        }
+
+        function getAiDisplayName() {
+            return state.aiGender === 'boy' ? 'Raka AI' : 'Maya AI';
+        }
+
+        // 3. RENDER UTAMA
+        function renderAll() {
+            // Avatar header, popover, settings
+            const aiName = getAiDisplayName();
+            document.getElementById('topRightAiAvatar').innerHTML = getAvatarSvg('main', 'w-9 h-9');
+            document.getElementById('topRightAiName').textContent = aiName;
+            document.getElementById('popoverAiAvatar').innerHTML = getAvatarSvg('main', 'w-16 h-16');
+            document.getElementById('popoverAiName').textContent = aiName;
+            document.getElementById('settingsMainAvatar').innerHTML = getAvatarSvg('main', 'w-24 h-24');
+
+            // Sync gender toggle buttons
+            const isBoy = state.aiGender === 'boy';
+            const activeCls = 'bg-brand-600 text-white border-brand-600 shadow-sm';
+            const inactiveCls = 'bg-white text-muted border-[#EFEBF8] hover:border-brand-200';
+            ['btnGenderGirl', 'settingsGirlCard', 'popGenderGirl'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.className = el.className.replace(/bg-\S+|text-\S+|border-\S+|shadow-sm|hover:border-brand-200/g, '').trim() + ' ' + (!isBoy ? activeCls : inactiveCls);
+            });
+            ['btnGenderBoy', 'settingsBoyCard', 'popGenderBoy'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.className = el.className.replace(/bg-\S+|text-\S+|border-\S+|shadow-sm|hover:border-brand-200/g, '').trim() + ' ' + (isBoy ? activeCls : inactiveCls);
+            });
+
+            // Sync API Key input
+            const apiInput = document.getElementById('apiKeyInput');
+            if (apiInput && document.activeElement !== apiInput) {
+                apiInput.value = state.apiKey || '';
+            }
+
+            // Update view aktif
+            const views = ['chats', 'niches', 'products', 'starred', 'archived', 'settings'];
+            views.forEach(v => {
+                const el = document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
+                if (el) el.classList.toggle('hidden', state.activeView !== v);
+            });
+
+            // Update nav button styling
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.nav === state.activeView;
+                btn.classList.toggle('bg-brand-50', active);
+                btn.classList.toggle('text-brand-700', active);
+                btn.classList.toggle('text-muted', !active);
+                btn.classList.toggle('hover:bg-[#F7F6FC]', !active);
+            });
+
+            // Badges
+            const totalUnread = state.chats.filter(c => !c.archived).reduce((s, c) => s + (c.unread || 0), 0);
+            const unreadBadge = document.getElementById('navUnreadBadge');
+            unreadBadge.textContent = totalUnread;
+            unreadBadge.classList.toggle('hidden', totalUnread === 0);
+
+            document.getElementById('navProductsBadge').textContent = state.products.length;
+
+            const starredCount = state.chats.reduce((s, c) => s + c.messages.filter(m => m.starred).length, 0);
+            const starredBadge = document.getElementById('navStarredBadge');
+            starredBadge.textContent = starredCount;
+            starredBadge.classList.toggle('hidden', starredCount === 0);
+
+            renderChatList();
+            renderActiveChat();
+            renderNiches();
+            renderProducts();
+            renderStarred();
+            renderArchived();
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderChatList() {
+            const container = document.getElementById('chatListContainer');
+            const activeChats = state.chats.filter(c => !c.archived).filter(c => {
+                if (!searchQuery) return true;
+                const q = searchQuery.toLowerCase();
+                return c.name.toLowerCase().includes(q) || c.role.toLowerCase().includes(q);
+            });
+            document.getElementById('chatCountBadge').textContent = activeChats.length;
+
+            container.innerHTML = activeChats.map(c => {
+                const isActive = c.id === state.activeChatId;
+                const last = c.messages[c.messages.length - 1];
+                const preview = last ? last.text.replace(/\*\*/g, '').replace(/\n/g, ' ').slice(0, 42) + (last.text.length > 42 ? '…' : '') : '';
+                return `
+                <button onclick="selectChat('${c.id}')" class="w-full flex items-center gap-2.5 p-2.5 rounded-2xl text-left transition ${isActive ? 'bg-brand-50 border border-brand-200/70' : 'hover:bg-[#F7F6FC] border border-transparent'}">
+                    <div class="w-11 h-11 rounded-full bg-white border border-[#EFEBF8] flex items-center justify-center flex-shrink-0 overflow-visible">${getAvatarSvg(c.avatarType, 'w-10 h-10')}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-1">
+                            <p class="text-[12.5px] font-extrabold text-ink truncate">${escapeHtml(c.name)}</p>
+                            <span class="text-[10px] text-muted flex-shrink-0">${last ? escapeHtml(last.time) : ''}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-1 mt-0.5">
+                            <p class="text-[11px] text-muted truncate">${escapeHtml(preview)}</p>
+                            ${c.unread > 0 ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center">${c.unread}</span>` : ''}
+                        </div>
+                    </div>
+                </button>`;
+            }).join('');
+        }
+
+        function renderActiveChat() {
+            const chat = getActiveChat();
+            if (!chat) return;
+            document.getElementById('activeChatAvatar').innerHTML = getAvatarSvg(chat.avatarType, 'w-9 h-9');
+            document.getElementById('activeChatName').textContent = chat.name;
+            document.getElementById('activeChatRole').textContent = '● Online • ' + chat.role;
+
+            document.getElementById('rightPanelAvatar').innerHTML = getAvatarSvg(chat.avatarType, 'w-24 h-24');
+            document.getElementById('rightPanelName').textContent = chat.name;
+            document.getElementById('rightPanelRole').textContent = '● Online • ' + chat.role;
+            document.getElementById('rightPanelBio').textContent = chat.bio || 'Asisten spesialis TikTok Affiliate.';
+
+            const msgBox = document.getElementById('messagesContainer');
+            msgBox.innerHTML = chat.messages.map(m => {
+                const isUser = m.role === 'user';
+                const formatted = formatMarkdown(m.text);
+                if (isUser) {
+                    return `
+                    <div class="flex items-end justify-end gap-2.5">
+                        <div class="max-w-[82%] sm:max-w-[74%] rounded-[22px] rounded-br-md bg-brand-100 text-ink px-4 py-3 text-[13px] leading-relaxed shadow-sm">
+                            ${m.image ? `<img src="${m.image}" class="rounded-xl mb-2 max-h-48 w-auto border border-brand-200">` : ''}
+                            <div>${formatted}</div>
+                            <div class="flex items-center justify-end gap-1 mt-1.5 text-[10px] text-brand-700/80 font-medium">
+                                <span>${escapeHtml(m.time)}</span>
+                                <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                            </div>
+                        </div>
+                        <div class="w-8 h-8 rounded-full flex-shrink-0 overflow-hidden">${getAvatarSvg('user', 'w-8 h-8')}</div>
+                    </div>`;
+                }
+                return `
+                <div class="flex items-end gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-brand-50 border border-[#EFEBF8] flex items-center justify-center flex-shrink-0 overflow-visible">${getAvatarSvg(chat.avatarType, 'w-8 h-8')}</div>
+                    <div class="max-w-[84%] sm:max-w-[76%] rounded-[22px] rounded-bl-md bg-[#F7F6FC] border border-[#EFEBF8] text-ink px-4 py-3 text-[13px] leading-relaxed">
+                        <div>${formatted}</div>
+                        <div class="flex items-center justify-between gap-4 mt-2 pt-1.5 border-t border-[#EAE5F6] text-[10.5px] text-muted">
+                            <span>${escapeHtml(m.time)}</span>
+                            <div class="flex items-center gap-2">
+                                <button onclick="copyMessageText('${m.id}')" class="hover:text-brand-700 font-semibold">Salin</button>
+                                <button onclick="toggleStarMessage('${m.id}')" class="${m.starred ? 'text-amber-500' : 'hover:text-amber-500'}">
+                                    <i data-lucide="star" class="w-3.5 h-3.5 ${m.starred ? 'fill-amber-400' : ''}"></i>
+                                </button>
+                                <button onclick="speakTextById('${m.id}')" class="hover:text-brand-700">
+                                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        function renderNiches() {
+            document.getElementById('nichesGrid').innerHTML = state.niches.map(n => `
+                <div class="rounded-3xl bg-white border border-[#EFEBF8] shadow-soft p-4 flex flex-col justify-between">
+                    <div>
+                        <span class="text-2xl">${n.icon}</span>
+                        <h3 class="text-sm font-extrabold text-ink mt-2">${escapeHtml(n.title)}</h3>
+                        <p class="text-xs text-muted mt-1 leading-relaxed">${escapeHtml(n.desc)}</p>
+                    </div>
+                    <button onclick="sendQuickPrompt('${escapeAttr(n.prompt)}')" class="mt-4 w-full py-2 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold transition">Gunakan Prompt AI →</button>
+                </div>`).join('');
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('productsGrid');
+            if (!state.products.length) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-xs text-muted border border-dashed border-[#DDD6FE] rounded-3xl">Belum ada produk. Klik tombol <strong>Tambah Produk</strong> di atas!</div>`;
+                return;
+            }
+            grid.innerHTML = state.products.map(p => `
+                <div class="rounded-3xl bg-white border border-[#EFEBF8] shadow-soft p-4 flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="text-sm font-extrabold text-ink">${escapeHtml(p.name)}</h3>
+                            <button onclick="deleteProduct('${p.id}')" class="text-muted hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                        <div class="flex items-center gap-2 mt-2">
+                            <span class="px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold">${escapeHtml(p.price)}</span>
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">Komisi ${escapeHtml(p.commission)}</span>
+                        </div>
+                    </div>
+                    <button onclick="sendQuickPrompt('Buatkan paket konten TikTok Shop untuk produk: ${escapeAttr(p.name)} (harga ${escapeAttr(p.price)}, komisi ${escapeAttr(p.commission)}). Sertakan 3 hook FYP, skrip 30 detik, dan caption SEO.')" class="w-full py-2.5 rounded-2xl btn-violet-grad text-white text-xs font-bold shadow-btn">Buat Skrip AI ✨</button>
+                </div>`).join('');
+        }
+
+        function renderStarred() {
+            const list = document.getElementById('starredList');
+            const items = [];
+            state.chats.forEach(c => c.messages.forEach(m => { if (m.starred) items.push({ chatName: c.name, msg: m }); }));
+            if (!items.length) {
+                list.innerHTML = `<div class="text-center py-10 text-xs text-muted border border-dashed border-[#DDD6FE] rounded-3xl">Belum ada skrip favorit. Klik ikon ⭐ di pesan AI untuk menyimpannya di sini.</div>`;
+                return;
+            }
+            list.innerHTML = items.map(it => `
+                <div class="rounded-3xl bg-white border border-[#EFEBF8] shadow-soft p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">${escapeHtml(it.chatName)}</span>
+                        <span class="text-[10px] text-muted">${escapeHtml(it.msg.time)}</span>
+                    </div>
+                    <div class="text-[12.5px] text-ink leading-relaxed">${formatMarkdown(it.msg.text)}</div>
+                </div>`).join('');
+        }
+
+        function renderArchived() {
+            const list = document.getElementById('archivedList');
+            const archived = state.chats.filter(c => c.archived);
+            if (!archived.length) {
+                list.innerHTML = `<div class="text-center py-10 text-xs text-muted border border-dashed border-[#DDD6FE] rounded-3xl">Belum ada kampanye yang diarsipkan.</div>`;
+                return;
+            }
+            list.innerHTML = archived.map(c => `
+                <div class="rounded-3xl bg-white border border-[#EFEBF8] shadow-soft p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-extrabold text-ink">${escapeHtml(c.name)}</p>
+                        <p class="text-xs text-muted">${escapeHtml(c.role)}</p>
+                    </div>
+                    <button onclick="unarchiveChat('${c.id}')" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 text-xs font-bold">Pulihkan</button>
+                </div>`).join('');
+        }
+
+        // 4. INTERAKSI & LOGIKA AI
+        function switchView(view) {
+            state.activeView = view;
+            closeMobileDrawers();
+            closeAllPopovers();
+            persistState();
+            renderAll();
+        }
+
+        function selectChat(id) {
+            state.activeChatId = id;
+            const chat = getActiveChat();
+            if (chat) chat.unread = 0;
+            state.activeView = 'chats';
+            // Responsive mobile switch
+            if (window.innerWidth < 768) {
+                document.getElementById('chatListPanel').classList.add('hidden');
+                document.getElementById('chatRoomPanel').classList.remove('hidden');
+                document.getElementById('chatRoomPanel').classList.add('flex');
+            }
+            persistState();
+            renderAll();
+        }
+
+        function backToChatListMobile() {
+            document.getElementById('chatListPanel').classList.remove('hidden');
+            document.getElementById('chatRoomPanel').classList.add('hidden');
+            document.getElementById('chatRoomPanel').classList.remove('flex');
+        }
+
+        function setAiGender(gender) {
+            state.aiGender = gender === 'boy' ? 'boy' : 'girl';
+            persistState();
+            renderAll();
+            showToast(`Gaya suara diubah ke ${state.aiGender === 'boy' ? 'Suara Cowok' : 'Suara Cewek'}!`);
+        }
+
+        function handleSearch(val) {
+            searchQuery = val || '';
+            renderChatList();
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                pendingAttachment = { name: file.name, dataUrl: e.target.result };
+                document.getElementById('attachmentPreviewImg').src = e.target.result;
+                document.getElementById('attachmentPreviewName').textContent = file.name;
+                document.getElementById('attachmentPreviewBar').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearAttachment() {
+            pendingAttachment = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('attachmentPreviewBar').classList.add('hidden');
+        }
+
+        function handleSendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text && !pendingAttachment) return;
+            input.value = '';
+            const attachment = pendingAttachment;
+            clearAttachment();
+            pushUserMessageAndReply(text || 'Tolong buatkan skrip TikTok FYP dari foto produk ini.', attachment);
+        }
+
+        function handlePopoverPrompt(e) {
+            e.preventDefault();
+            const input = document.getElementById('popoverInput');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            closeAllPopovers();
+            sendQuickPrompt(text);
+        }
+
+        function sendQuickPrompt(prompt) {
+            state.activeView = 'chats';
+            if (window.innerWidth < 768) {
+                document.getElementById('chatListPanel').classList.add('hidden');
+                document.getElementById('chatRoomPanel').classList.remove('hidden');
+                document.getElementById('chatRoomPanel').classList.add('flex');
+            }
+            closeAllPopovers();
+            pushUserMessageAndReply(prompt, null);
+        }
+
+        function pushUserMessageAndReply(text, attachment) {
+            const chat = getActiveChat();
+            if (!chat) return;
+            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            chat.messages.push({
+                id: 'u_' + Date.now(),
+                role: 'user',
+                text,
+                image: attachment ? attachment.dataUrl : null,
+                time,
+                starred: false
+            });
+            persistState();
+            renderAll();
+
+            // Jawaban pintar otomatis (tanpa perlu API key, atau pakai Gemini jika user isi API key)
+            setTimeout(async () => {
+                const replyText = await generateSmartReply(text, chat.name, Boolean(attachment));
+                chat.messages.push({
+                    id: 'a_' + Date.now(),
+                    role: 'assistant',
+                    text: replyText,
+                    time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+                    starred: false
+                });
+                persistState();
+                renderAll();
+            }, 420);
+        }
+
+        async function generateSmartReply(prompt, agentName, hasImage) {
+            // Jika user mengisi Gemini API Key sendiri
+            if (state.apiKey && state.apiKey.trim().length > 10) {
+                try {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: `Kamu adalah ${agentName}, asisten pribadi TikTok Affiliate Indonesia yang santai, praktis, dan fokus membantu menghasilkan komisi. Jawab singkat dan siap pakai.\n\nPermintaan user: ${prompt}` }] }]
+                        })
+                    });
+                    const data = await res.json();
+                    const candidate = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (candidate) return candidate;
+                } catch (err) {
+                    // Fallback ke generator lokal
+                }
+            }
+
+            const p = prompt.toLowerCase();
+            if (hasImage) {
+                return `Oke foto produknya sudah masuk! 📸 Ini rancangan cepat buat TikTok:\n\n**1. Hook 3 Detik:**\n"Awalnya aku kira produk ini biasa aja, tapi pas dicoba hasilnya bikin kaget!"\n\n**2. Isi (15–20 detik):**\n- Tunjukkan detail produk dari dekat (close-up 2 detik).\n- Jelaskan 1 masalah utama yang langsung beres pakai produk ini.\n- Sebutkan kelebihannya dibanding produk biasa.\n\n**3. CTA Keranjang Kuning:**\n"Mumpung stok & promo masih ada, langsung cek keranjang kuning pojok kiri bawah ya!"`;
+            }
+            if (p.includes('hook')) {
+                return `Ini **7 Hook Anti-Scroll** siap pakai buat TikTok:\n1. "Jangan checkout ini sebelum kamu lihat hasil aslinya…"\n2. "Nyesel baru tahu barang sekecil ini ternyata sepenting itu!"\n3. "Cuma modal receh tapi bikin hidup jauh lebih praktis."\n4. "Bandingin yang murah vs yang ini, bedanya kelihatan banget."\n5. "Komen 'MAU' kalau kamu juga sering ngalamin masalah ini."\n6. "Top 1 barang paling sering aku pakai minggu ini."\n7. "Serius, kenapa dari dulu nggak ada yang kasih tahu ini?"`;
+            }
+            if (p.includes('produk') || p.includes('riset') || p.includes('viral')) {
+                return `Ini **3 Kategori Produk TikTok Shop** yang gampang pecah telur buat pemula:\n\n1. **Alat Rumah Tangga Mini** — masalah langsung terlihat di 2 detik pertama.\n2. **Aksesoris Meja / HP** — gampang direkam *faceless* pakai kamera HP saja.\n3. **Skincare Daily** — repeat order tinggi & cocok format review jujur.\n\nTips: pilih produk harga **Rp 25.000 – Rp 99.000** dengan komisi minimal **10%**.`;
+            }
+            return `Siap bro! Untuk *"${prompt.slice(0, 70)}"*, ini kerangka eksekusi cepatnya:\n\n- **Hook (0–3 dtk):** Mulai dari masalah nyata penonton atau hasil akhir yang bikin penasaran.\n- **Solusi (3–22 dtk):** Demo langsung produknya dengan cahaya terang, kalimat santai seperti ngobrol ke teman.\n- **CTA (22–30 dtk):** Arahkan ke **keranjang kuning** dengan alasan promo/stok terbatas.\n\nMau aku bikinkan versi **caption SEO + hashtag** sekalian?`;
+        }
+
+        // 5. SUARA AI (Speech Synthesis)
+        function speakLastAssistantMessage() {
+            const chat = getActiveChat();
+            if (!chat) return;
+            const lastAi = [...chat.messages].reverse().find(m => m.role === 'assistant');
+            if (!lastAi) return;
+            speakText(lastAi.text);
+        }
+
+        function speakTextById(msgId) {
+            const chat = getActiveChat();
+            if (!chat) return;
+            const msg = chat.messages.find(m => m.id === msgId);
+            if (msg) speakText(msg.text);
+        }
+
+        function speakText(raw) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Browser tidak mendukung suara otomatis.');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const clean = raw.replace(/\*\*/g, '').replace(/[#*`]/g, '');
+            const u = new SpeechSynthesisUtterance(clean);
+            u.lang = 'id-ID';
+            u.pitch = state.aiGender === 'boy' ? 0.88 : 1.12;
+            u.rate = 1.02;
+
+            const topAvatar = document.getElementById('topRightAiBtn');
+            const rightAvatar = document.getElementById('rightPanelAvatar');
+            u.onstart = () => {
+                topAvatar.classList.add('is-speaking', 'avatar-speaking-ring');
+                rightAvatar.classList.add('is-speaking');
+            };
+            u.onend = u.onerror = () => {
+                topAvatar.classList.remove('is-speaking', 'avatar-speaking-ring');
+                rightAvatar.classList.remove('is-speaking');
+            };
+            window.speechSynthesis.speak(u);
+        }
+
+        // 6. AKSI PESAN, PRODUK, KAMPANYE, MODAL
+        function copyMessageText(msgId) {
+            const chat = getActiveChat();
+            const msg = chat?.messages.find(m => m.id === msgId);
+            if (!msg) return;
+            const ta = document.createElement('textarea');
+            ta.value = msg.text.replace(/\*\*/g, '');
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Skrip berhasil disalin!');
+        }
+
+        function toggleStarMessage(msgId) {
+            const chat = getActiveChat();
+            const msg = chat?.messages.find(m => m.id === msgId);
+            if (!msg) return;
+            msg.starred = !msg.starred;
+            persistState();
+            renderAll();
+            showToast(msg.starred ? 'Disimpan ke Skrip Favorit!' : 'Dihapus dari Favorit');
+        }
+
+        function openNewCampaignModal() { document.getElementById('newCampaignModal').classList.remove('hidden'); }
+        function openAddProductModal() { document.getElementById('addProductModal').classList.remove('hidden'); }
+        function openResetModal() { document.getElementById('confirmResetModal').classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function createNewCampaign() {
+            const name = document.getElementById('newCampName').value.trim();
+            if (!name) return showToast('Isi nama kampanye dulu ya!');
+            const role = document.getElementById('newCampRole').value.trim() || 'Kampanye TikTok Affiliate';
+            const id = 'c_' + Date.now();
+            state.chats.unshift({
+                id, name, role, bio: role, avatarType: 'main', pinned: false, archived: false, unread: 0,
+                messages: [{ id: 'm_' + Date.now(), role: 'assistant', text: `Kampanye **${name}** siap dijalankan! Kirim detail produknya untuk mulai bikin skrip.`, time: 'Baru saja', starred: false }]
+            });
+            state.activeChatId = id;
+            state.activeView = 'chats';
+            document.getElementById('newCampName').value = '';
+            document.getElementById('newCampRole').value = '';
+            closeModal('newCampaignModal');
+            persistState();
+            renderAll();
+            showToast('Ruang kampanye baru dibuat!');
+        }
+
+        function saveNewProduct() {
+            const name = document.getElementById('prodName').value.trim();
+            if (!name) return showToast('Isi nama produk dulu ya!');
+            state.products.unshift({
+                id: 'p_' + Date.now(),
+                name,
+                price: document.getElementById('prodPrice').value.trim() || 'Rp 50.000',
+                commission: document.getElementById('prodCommission').value.trim() || '10%',
+                link: document.getElementById('prodLink').value.trim()
+            });
+            ['prodName', 'prodPrice', 'prodCommission', 'prodLink'].forEach(id => document.getElementById(id).value = '');
+            closeModal('addProductModal');
+            persistState();
+            renderAll();
+            showToast('Produk ditambahkan ke Bank Produk!');
+        }
+
+        function deleteProduct(id) {
+            state.products = state.products.filter(p => p.id !== id);
+            persistState();
+            renderAll();
+        }
+
+        function unarchiveChat(id) {
+            const chat = state.chats.find(c => c.id === id);
+            if (chat) chat.archived = false;
+            persistState();
+            renderAll();
+            showToast('Kampanye dipulihkan!');
+        }
+
+        function saveApiKey() {
+            state.apiKey = document.getElementById('apiKeyInput').value.trim();
+            persistState();
+            showToast('API Key disimpan di browser ini!');
+        }
+
+        function confirmResetAll() {
+            localStorage.removeItem(STORAGE_KEY);
+            state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            closeModal('confirmResetModal');
+            renderAll();
+            showToast('Data dikembalikan ke awal.');
+        }
+
+        // 7. POPOVER & DRAWER CONTROLS
+        function toggleMayaPopover(e) {
+            e.stopPropagation();
+            const pop = document.getElementById('mayaPopover');
+            document.getElementById('notifPopover').classList.add('hidden');
+            pop.classList.toggle('hidden');
+        }
+
+        function toggleNotifPopover(e) {
+            e.stopPropagation();
+            const pop = document.getElementById('notifPopover');
+            document.getElementById('mayaPopover').classList.add('hidden');
+            pop.classList.toggle('hidden');
+            document.getElementById('notifBadge').classList.add('hidden');
+        }
+
+        function closeAllPopovers() {
+            document.getElementById('mayaPopover').classList.add('hidden');
+            document.getElementById('notifPopover').classList.add('hidden');
+        }
+
+        function openMobileSidebar() {
+            document.getElementById('leftSidebar').classList.remove('-translate-x-full');
+            document.getElementById('mobileOverlay').classList.remove('hidden');
+        }
+
+        function toggleRightInfoPanel() {
+            const panel = document.getElementById('rightInfoPanel');
+            panel.classList.toggle('translate-x-full');
+            document.getElementById('mobileOverlay').classList.toggle('hidden', panel.classList.contains('translate-x-full'));
+        }
+
+        function closeMobileDrawers() {
+            document.getElementById('leftSidebar').classList.add('-translate-x-full');
+            document.getElementById('rightInfoPanel').classList.add('translate-x-full');
+            document.getElementById('mobileOverlay').classList.add('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            const mayaPop = document.getElementById('mayaPopover');
+            const notifPop = document.getElementById('notifPopover');
+            const mayaBtn = document.getElementById('topRightAiBtn');
+            const notifBtn = document.getElementById('notifBtn');
+            if (!mayaPop.contains(e.target) && !mayaBtn.contains(e.target) && !notifPop.contains(e.target) && !notifBtn.contains(e.target)) {
+                closeAllPopovers();
+            }
+        });
+
+        // 8. HELPERS
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+        }
+        function escapeAttr(str) {
+            return String(str || '').replace(/['"\\]/g, '');
+        }
+        function formatMarkdown(text) {
+            return escapeHtml(text)
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>');
+        }
+        let toastTimer = null;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+        }
+
+        window.addEventListener('load', renderAll);
+    </script>
+</body>
+</html>
