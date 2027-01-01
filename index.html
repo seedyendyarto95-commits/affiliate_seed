@@ -1968,6 +1968,7 @@
             const dec = new TextDecoder();
             let buf = '';
             const calls = [];
+            const modelParts = [];
             for (;;) {
                 const { done, value } = await reader.read();
                 buf += done ? '\n' : dec.decode(value, { stream: true });
@@ -1984,12 +1985,18 @@
                     const parts = e.candidates?.[0]?.content?.parts || [];
                     for (const p of parts) {
                         if (p.text) onText(p.text);
-                        if (p.functionCall) calls.push(p.functionCall);
+                        if (p.functionCall) {
+                            calls.push(p.functionCall);
+                            // Simpan objek part utuh agar thoughtSignature tidak hilang
+                            modelParts.push(p);
+                        } else if (p.thoughtSignature || p.thought_signature) {
+                            modelParts.push(p);
+                        }
                     }
                 }
                 if (done) break;
             }
-            return { calls };
+            return { calls, modelParts };
         }
 
         async function callGeminiText(prompt, image = null, onChunk = null) {
@@ -2039,7 +2046,9 @@
                 if (!r.calls.length) break;
                 contents.push({
                     role: 'model',
-                    parts: r.calls.map(fc => ({ functionCall: fc }))
+                    parts: r.modelParts.length
+                        ? r.modelParts
+                        : r.calls.map(fc => ({ functionCall: fc }))
                 });
                 contents.push({
                     role: 'user',
