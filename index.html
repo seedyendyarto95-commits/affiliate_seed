@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -45,7 +45,7 @@
     </script>
 
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.460.0"></script>
 
     <style>
         * {
@@ -1463,7 +1463,7 @@
                 }
             }
 
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`;
             const res = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1868,7 +1868,7 @@
             const timer = setTimeout(() => controller.abort(), 10000);
             try {
                 const key = state.apiKey.trim();
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`;
                 const res = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -2069,5 +2069,236 @@
 
         window.addEventListener('load', renderAll);
     </script>
+<style>
+/* ===== UPGRADE: tampilan & animasi ===== */
+body{background:#F3F1FC!important;isolation:isolate}
+body::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(38% 38% at 25% 30%,#C9BEFF 0,transparent 70%),radial-gradient(34% 34% at 78% 25%,#FFC9E3 0,transparent 70%),radial-gradient(40% 40% at 60% 80%,#BDEBFF 0,transparent 70%);animation:aurora 18s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate3d(7%,-5%,0) rotate(12deg)}}
+#leftSidebar{background:rgba(255,255,255,.9)}
+#viewChats{background:linear-gradient(180deg,#FBFAFF,#fff)}
+.btn-violet-grad{position:relative;overflow:hidden;background:linear-gradient(120deg,#8F7BF6,#6D56E8,#C45BD9,#6D56E8,#8F7BF6)!important;background-size:300% 100%!important;animation:flow 7s linear infinite}
+@keyframes flow{to{background-position:-300% 0}}
+button{transition:transform .18s cubic-bezier(.34,1.56,.64,1),background-color .18s,box-shadow .18s}
+button:hover{transform:translateY(-1px)}button:active{transform:scale(.95)}
+button:focus-visible{outline:2px solid #654FE2;outline-offset:2px}
+.msg-new{animation:msgIn .45s cubic-bezier(.34,1.5,.64,1) both}
+@keyframes msgIn{from{opacity:0;transform:translateY(16px) scale(.93)}}
+.view-in{animation:viewIn .32s ease-out both}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
+.pop-in{animation:msgIn .28s cubic-bezier(.34,1.5,.64,1) both}
+.dots i{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:9px;background:#7C69EF;animation:hop .9s infinite}
+.dots i:nth-child(2){animation-delay:.12s}.dots i:nth-child(3){animation-delay:.24s}
+@keyframes hop{30%{transform:translateY(-6px)}}
+#voiceBar{position:fixed;left:50%;bottom:84px;z-index:75;display:flex;align-items:center;gap:4px;padding:8px 8px 8px 16px;border-radius:99px;background:#231E38;color:#fff;font-size:12px;font-weight:700;box-shadow:0 12px 30px #231e3855;transform:translate(-50%,20px);opacity:0;visibility:hidden;transition:.25s}
+#voiceBar.on{transform:translate(-50%,0);opacity:1;visibility:visible}
+#voiceBar i{width:3px;height:18px;border-radius:3px;background:linear-gradient(#FF9BD0,#8F7BF6);animation:eq .6s ease-in-out infinite alternate}
+#voiceBar i:nth-of-type(2){animation-delay:-.4s}#voiceBar i:nth-of-type(3){animation-delay:-.2s}#voiceBar i:nth-of-type(4){animation-delay:-.5s}
+@keyframes eq{from{transform:scaleY(.25)}}
+#voiceBar button{margin-left:10px;padding:5px 12px;border-radius:99px;background:#ffffff22}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<div id="voiceBar" role="status"><i></i><i></i><i></i><i></i><span style="margin-left:6px">Sedang bicara</span><button onclick="stopSpeech()">Stop</button></div>
+<script>
+/* ===== UPGRADE: jawaban streaming & suara tanpa nunggu ===== */
+const CHAT_MODEL = 'gemini-3.5-flash-lite', TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+const API = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const hasKey = () => (state.apiKey || '').trim().length > 10;
+let speechRun = 0, pendingSpeech = 0, ttsAbort = null, busy = false, keepUtterances = [];
+
+function voiceUI(on) {
+    setSpeakingVisual(on);
+    document.getElementById('voiceBar').classList.toggle('on', on);
+}
+function stopSpeech() {
+    speechRun++; pendingSpeech = 0; keepUtterances = [];
+    if (ttsAbort) ttsAbort.abort();
+    if (currentAudioObj) { currentAudioObj.pause(); currentAudioObj = null; }
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    voiceUI(false);
+}
+const cleanSpeech = t => t.replace(/[*#`_]/g, '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
+const splitSpeech = t => (cleanSpeech(t).match(/.{1,180}(?:[.!?…](?=\s|$)|\s|$)|\S+/g) || []).map(s => s.trim()).filter(Boolean);
+
+/* Suara instan (bawaan HP): antre per kalimat */
+function queueSpeech(text) {
+    if (!('speechSynthesis' in window)) return showToast('Browser ini belum mendukung suara.');
+    const run = speechRun;
+    const voices = speechSynthesis.getVoices().filter(v => /^(id|in)/i.test(v.lang));
+    const boy = state.aiGender === 'boy';
+    const voice = voices.find(v => (boy ? /\bmale|ardi/i : /female|gadis|google/i).test(v.name)) || voices[0];
+    splitSpeech(text).forEach(s => {
+        const u = new SpeechSynthesisUtterance(s);
+        u.lang = 'id-ID'; if (voice) u.voice = voice;
+        u.rate = 1.08; u.pitch = boy ? 0.9 : 1.08;
+        pendingSpeech++; keepUtterances.push(u);
+        u.onstart = () => { if (run === speechRun) voiceUI(true); };
+        u.onend = u.onerror = () => { if (run === speechRun && --pendingSpeech <= 0) voiceUI(false); };
+        speechSynthesis.speak(u);
+    });
+}
+
+/* Suara HD Gemini: potongan pertama pendek, sisanya disiapkan sambil diputar */
+async function fetchTts(text, signal) {
+    const voice = state.aiGender === 'boy' ? 'Puck' : 'Kore', k = voice + text;
+    if (ttsAudioCache.has(k)) return ttsAudioCache.get(k);
+    const res = await fetch(API + TTS_MODEL + ':generateContent', {
+        method: 'POST', signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.apiKey.trim() },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text }] }], generationConfig: {
+            responseModalities: ['AUDIO'],
+            responseFormat: { audio: { mimeType: 'AUDIO_L16', sampleRate: 24000 } },
+            speechConfig: { voiceConfig: { voice } } } })
+    });
+    const part = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+    if (!res.ok || !part) throw new Error('TTS gagal');
+    const buf = base64ToArrayBuffer(part.data);
+    const blob = /wav/i.test(part.mimeType) ? new Blob([buf], { type: 'audio/wav' }) : pcmToWav(new Int16Array(buf), 24000);
+    if (ttsAudioCache.size > 40) ttsAudioCache.delete(ttsAudioCache.keys().next().value);
+    ttsAudioCache.set(k, blob);
+    return blob;
+}
+async function speakText(raw) {
+    stopSpeech();
+    const run = speechRun, parts = splitSpeech(raw);
+    if (!state.hdVoice || !hasKey()) return queueSpeech(raw);
+    ttsAbort = new AbortController();
+    showToast('Menyiapkan suara HD…');
+    let i = 0, next = null;
+    try {
+        for (; i < parts.length && run === speechRun; i++) {
+            const blob = await (next || fetchTts(parts[i], ttsAbort.signal));
+            next = parts[i + 1] ? fetchTts(parts[i + 1], ttsAbort.signal) : null;
+            if (next) next.catch(() => {});
+            if (run !== speechRun) return;
+            const url = URL.createObjectURL(blob);
+            currentAudioObj = new Audio(url);
+            voiceUI(true);
+            await new Promise((ok, fail) => { currentAudioObj.onended = ok; currentAudioObj.onerror = fail; currentAudioObj.play().catch(fail); });
+            URL.revokeObjectURL(url);
+        }
+        if (run === speechRun) voiceUI(false);
+    } catch (e) {
+        if (run !== speechRun) return;
+        showToast('Suara HD gagal, pakai suara HP.');
+        queueSpeech(parts.slice(i).join(' '));
+    }
+}
+
+/* Gemini streaming: teks muncul sambil dibuat */
+async function callGeminiText(promptText, imageDataUrl = null, onChunk = null) {
+    const parts = [{ text: `Kamu adalah ${getAiDisplayName()}, asisten TikTok Affiliate yang santai dan praktis. Jawab dalam bahasa Indonesia, ringkas, langsung bisa dipakai:\n${promptText}` }];
+    const m = (imageDataUrl || '').match(/^data:(image\/[\w.+-]+);base64,(.+)$/);
+    if (m) parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
+    const res = await fetch(API + CHAT_MODEL + ':streamGenerateContent?alt=sse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': (state.apiKey || '').trim() },
+        body: JSON.stringify({ contents: [{ parts }] })
+    });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); return { ok: false, error: d?.error?.message || 'HTTP ' + res.status }; }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = '', text = '';
+    for (;;) {
+        const { done, value } = await reader.read();
+        buf += done ? '\n' : dec.decode(value, { stream: true });
+        const lines = buf.split('\n'); buf = lines.pop();
+        for (const line of lines) {
+            if (!line.startsWith('data:')) continue;
+            try {
+                const add = (JSON.parse(line.slice(5)).candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+                if (add) { text += add; if (onChunk) onChunk(text); }
+            } catch (_) {}
+        }
+        if (done) break;
+    }
+    return text ? { ok: true, text } : { ok: false, error: 'Respons Gemini kosong' };
+}
+
+function liveBubble(html) {
+    const box = document.getElementById('messagesContainer');
+    let el = document.getElementById('liveBubble');
+    if (!el) {
+        box.insertAdjacentHTML('beforeend', '<div class="flex msg-new"><div id="liveBubble" class="max-w-[84%] rounded-[22px] rounded-bl-md bg-[#F7F6FC] border border-[#EFEBF8] px-4 py-3 text-[13px] leading-relaxed"></div></div>');
+        el = document.getElementById('liveBubble');
+    }
+    el.innerHTML = html;
+    box.scrollTop = box.scrollHeight;
+}
+
+async function processUserMessage(text) {
+    const chat = getActiveChat(), trimmed = (text || '').trim();
+    if (!chat || (!trimmed && !pendingAttachment)) return;
+    if (busy) {
+        document.getElementById('chatInput').value = trimmed;
+        return showToast('Tunggu jawaban sebelumnya selesai dulu ya.');
+    }
+    busy = true; stopSpeech();
+    const att = pendingAttachment;
+    const user = { id: 'u_' + Date.now(), role: 'user', text: trimmed || `Tolong buatkan skrip TikTok Shop untuk foto produk "${att.name}" ini.`, image: att ? att.dataUrl : null, time: getTimeNow(), starred: false };
+    chat.messages.push(user);
+    clearAttachment(); state.activeView = 'chats'; persistState(); renderAll();
+    const isHere = () => state.activeChatId === chat.id;
+    if (isHere()) liveBubble('<span class="dots"><i></i><i></i><i></i></span>');
+
+    const run = speechRun, live = state.autoVoice !== false && !(state.hdVoice && hasKey());
+    let spoken = 0, reply = '', failed = '';
+    const onChunk = full => {
+        if (isHere()) liveBubble(formatMarkdown(full));
+        if (!live || run !== speechRun) return;
+        const ready = full.slice(spoken).match(/^[\s\S]*[.!?…\n](?=\s)/);
+        if (ready) { queueSpeech(ready[0]); spoken += ready[0].length; }
+    };
+    try {
+        if (hasKey()) {
+            try {
+                const r = await callGeminiText(user.text, user.image, onChunk);
+                if (r.ok) reply = r.text; else failed = r.error;
+            } catch (e) { failed = 'koneksi bermasalah'; }
+        }
+        if (!reply) reply = (failed ? `⚠️ **Gemini gagal:** ${failed}\n\n*Sementara pakai jawaban lokal.*\n\n` : '') + generateLocalReply(user.text);
+        chat.messages.push({ id: 'a_' + Date.now(), role: 'assistant', text: reply, time: getTimeNow(), starred: false });
+        persistState(); renderAll();
+        if (state.autoVoice !== false && run === speechRun) {
+            if (live && spoken && !failed) queueSpeech(reply.slice(spoken));
+            else speakText(reply);
+        }
+    } finally { busy = false; }
+}
+
+/* Animasi hanya untuk pesan baru & saat pindah menu */
+const seenMsgs = new Set(state.chats.flatMap(c => c.messages.map(m => m.id)));
+const baseRenderChat = renderActiveChat;
+renderActiveChat = function () {
+    baseRenderChat();
+    const list = getActiveChat()?.messages || [];
+    const rows = document.getElementById('messagesContainer').children;
+    list.forEach((m, i) => { if (!seenMsgs.has(m.id)) { rows[i]?.classList.add('msg-new'); seenMsgs.add(m.id); } });
+};
+const baseSwitch = switchView;
+switchView = function (v) {
+    baseSwitch(v);
+    const el = document.getElementById('view' + v[0].toUpperCase() + v.slice(1));
+    if (el) { el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in'); }
+};
+
+/* Saklar suara di panel kanan & pengaturan */
+function toggleVoiceOpt(key) {
+    state[key] = key === 'autoVoice' ? state.autoVoice === false : !state.hdVoice;
+    persistState(); stopSpeech(); paintVoiceOpts();
+    if (key === 'hdVoice' && state.hdVoice && !hasKey()) showToast('Suara HD butuh API Key Gemini di Pengaturan.');
+}
+function paintVoiceOpts() {
+    document.querySelectorAll('[data-vopt]').forEach(b => {
+        const k = b.dataset.vopt, on = k === 'autoVoice' ? state.autoVoice !== false : !!state.hdVoice;
+        b.setAttribute('aria-pressed', on);
+        b.textContent = (k === 'autoVoice' ? 'Bacakan otomatis: ' : 'Suara HD (lebih lambat): ') + (on ? 'Nyala' : 'Mati');
+    });
+}
+['btnGenderGirl', 'settingsGirlCard'].forEach(id => {
+    document.getElementById(id).parentElement.insertAdjacentHTML('afterend', ['autoVoice', 'hdVoice'].map(k =>
+        `<button type="button" data-vopt="${k}" onclick="toggleVoiceOpt('${k}')" class="mt-2 w-full py-2 px-3 rounded-2xl bg-brand-50 text-brand-700 text-[11px] font-bold"></button>`).join(''));
+});
+paintVoiceOpts();
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+</script>
 </body>
 </html>
