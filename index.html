@@ -483,6 +483,10 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button id="orchestratorToggleBtn" onclick="toggleAutoOrchestrator()" title="Mode Auto-Tim AI (Maya mengoordinasikan semua asisten)" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-2xl bg-brand-600 text-white text-[11px] font-bold shadow-sm transition">
+                            <i data-lucide="workflow" class="w-3.5 h-3.5"></i>
+                            <span>Auto-Tim AI</span>
+                        </button>
                         <button onclick="clearCurrentChatMessages()" title="Bersihkan percakapan ruang ini" class="w-9 h-9 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
@@ -500,9 +504,10 @@
                 <div id="attachmentPreviewBar" class="hidden px-4 py-2 border-t border-[#F2EFFA] bg-brand-50/60 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <img id="attachmentPreviewImg" src="" alt="Preview" class="w-10 h-10 rounded-xl object-cover border border-brand-200">
+                        <video id="attachmentPreviewVid" class="hidden w-12 h-10 rounded-xl object-cover border border-brand-200 bg-black" muted playsinline></video>
                         <div class="min-w-0">
                             <p id="attachmentPreviewName" class="text-[12px] font-bold text-ink truncate">produk.jpg</p>
-                            <p class="text-[10.5px] text-brand-700">Siap dibuatkan skrip TikTok FYP</p>
+                            <p class="text-[10.5px] text-brand-700">Maya akan otomatis bagi tugas ke semua asisten AI</p>
                         </div>
                     </div>
                     <button onclick="clearAttachment()" class="p-1.5 rounded-xl bg-white text-muted hover:text-rose-600 border border-[#EFEBF8]">
@@ -511,11 +516,11 @@
                 </div>
 
                 <form onsubmit="handleSendMessage(event)" class="p-3 sm:p-3.5 border-t border-[#F2EFFA] bg-white flex items-center gap-2 flex-shrink-0">
-                    <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
-                    <button type="button" onclick="document.getElementById('fileInput').click()" title="Upload foto produk" class="w-10 h-10 rounded-2xl btn-violet-grad text-white shadow-btn flex items-center justify-center flex-shrink-0 transition active:scale-95">
+                    <input id="fileInput" type="file" accept="image/*,video/*" class="hidden" onchange="handleFileSelect(event)">
+                    <button type="button" onclick="document.getElementById('fileInput').click()" title="Upload foto atau video produk" class="w-10 h-10 rounded-2xl btn-violet-grad text-white shadow-btn flex items-center justify-center flex-shrink-0 transition active:scale-95">
                         <i data-lucide="paperclip" class="w-4 h-4"></i>
                     </button>
-                    <input id="chatInput" type="text" placeholder="Tulis perintah atau tempel info produk TikTok..." class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-[13px] text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-200 focus:bg-white transition">
+                    <input id="chatInput" type="text" placeholder="Kirim foto/video produk ke Maya — tim AI langsung kerja otomatis..." class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-[13px] text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-200 focus:bg-white transition">
                     <button type="submit" class="w-10 h-10 rounded-2xl btn-violet-grad text-white shadow-btn flex items-center justify-center flex-shrink-0 transition active:scale-95">
                         <i data-lucide="send" class="w-4 h-4"></i>
                     </button>
@@ -1024,6 +1029,7 @@
             aiGender: 'girl',
             autoVoice: true,
             hdVoice: false,
+            autoOrchestrator: true,
             activeView: 'chats',
             activeChatId: 'maya',
             apiKey: '',
@@ -1443,6 +1449,19 @@
             document.getElementById('rightPanelRole').textContent = '● Online • ' + chat.role;
             document.getElementById('rightPanelBio').textContent = chat.bio || 'Asisten spesialis TikTok Affiliate.';
 
+            const orchBtn = document.getElementById('orchestratorToggleBtn');
+            if (orchBtn) {
+                const isMaya = chat.id === 'maya';
+                orchBtn.classList.toggle('hidden', !isMaya);
+                if (isMaya) {
+                    const on = state.autoOrchestrator !== false;
+                    orchBtn.className = on
+                        ? 'hidden sm:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-2xl bg-brand-600 text-white text-[11px] font-bold shadow-sm transition'
+                        : 'hidden sm:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-2xl bg-brand-50 text-brand-700 text-[11px] font-bold border border-brand-200 transition';
+                    orchBtn.innerHTML = `<i data-lucide="workflow" class="w-3.5 h-3.5"></i><span>${on ? 'Auto-Tim AI: ON' : 'Auto-Tim AI: OFF'}</span>`;
+                }
+            }
+
             const msgBox = document.getElementById('messagesContainer');
             if (!chat.messages.length) {
                 msgBox.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center py-12 px-4 text-muted">
@@ -1458,6 +1477,7 @@
                     return `
                     <div class="flex items-end justify-end gap-2.5">
                         <div class="max-w-[82%] sm:max-w-[74%] rounded-[22px] rounded-br-md bg-brand-100 text-ink px-4 py-3 text-[13px] leading-relaxed shadow-sm">
+                            ${m.video ? `<video src="${m.video}" controls class="rounded-xl mb-2 max-h-52 w-auto border border-brand-200 bg-black"></video>` : ''}
                             ${m.image ? `<img src="${m.image}" class="rounded-xl mb-2 max-h-48 w-auto border border-brand-200">` : ''}
                             <div>${formatted}</div>
                             <div class="flex items-center justify-end gap-1 mt-1.5 text-[10px] text-brand-700/80 font-medium">
@@ -1618,14 +1638,32 @@
         function handleFileSelect(event) {
             const file = event.target.files?.[0];
             if (!file) return;
+            const isVideo = file.type.startsWith('video/');
+            if (isVideo && file.size > 18 * 1024 * 1024) {
+                showToast('Ukuran video maksimal 18MB agar tetap ringan di browser.');
+                event.target.value = '';
+                return;
+            }
             const reader = new FileReader();
             reader.onload = (e) => {
-                pendingAttachment = { name: file.name, dataUrl: e.target.result };
+                pendingAttachment = {
+                    name: file.name,
+                    mimeType: file.type || (isVideo ? 'video/mp4' : 'image/jpeg'),
+                    isVideo,
+                    dataUrl: e.target.result
+                };
                 const bar = document.getElementById('attachmentPreviewBar');
                 const img = document.getElementById('attachmentPreviewImg');
+                const vid = document.getElementById('attachmentPreviewVid');
                 const name = document.getElementById('attachmentPreviewName');
-                if (img) img.src = pendingAttachment.dataUrl;
-                if (name) name.textContent = file.name;
+                if (isVideo) {
+                    if (img) img.classList.add('hidden');
+                    if (vid) { vid.src = pendingAttachment.dataUrl; vid.classList.remove('hidden'); }
+                } else {
+                    if (vid) { vid.src = ''; vid.classList.add('hidden'); }
+                    if (img) { img.src = pendingAttachment.dataUrl; img.classList.remove('hidden'); }
+                }
+                if (name) name.textContent = (isVideo ? '🎬 ' : '🖼️ ') + file.name;
                 if (bar) bar.classList.remove('hidden');
             };
             reader.readAsDataURL(file);
@@ -1636,8 +1674,18 @@
             pendingAttachment = null;
             const bar = document.getElementById('attachmentPreviewBar');
             const img = document.getElementById('attachmentPreviewImg');
-            if (img) img.src = '';
+            const vid = document.getElementById('attachmentPreviewVid');
+            if (img) { img.src = ''; img.classList.remove('hidden'); }
+            if (vid) { vid.src = ''; vid.classList.add('hidden'); }
             if (bar) bar.classList.add('hidden');
+        }
+
+        function toggleAutoOrchestrator() {
+            state.autoOrchestrator = state.autoOrchestrator === false;
+            persistState();
+            renderActiveChat();
+            if (window.lucide) lucide.createIcons();
+            showToast(state.autoOrchestrator ? 'Auto-Tim AI aktif: Maya mengoordinasikan semua asisten!' : 'Auto-Tim AI nonaktif: Maya menjawab sendiri.');
         }
 
         function getTimeNow() {
@@ -1714,9 +1762,9 @@
                 }));
             while (contents[0]?.role === 'model') contents.shift();
 
-            const img = (image || '').match(/^data:(image\/(?:png|jpeg|gif|webp));base64,(.+)$/);
-            const userParts = img
-                ? [{ inlineData: { mimeType: img[1], data: img[2] } }, { text: prompt }]
+            const media = (image || '').match(/^data:((?:image|video)\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+            const userParts = media
+                ? [{ inlineData: { mimeType: media[1], data: media[2] } }, { text: prompt }]
                 : [{ text: prompt }];
             contents.push({ role: 'user', parts: userParts });
 
@@ -1733,7 +1781,10 @@
                     d => { text += d; if (onChunk) onChunk(text); }
                 );
                 if (!r.calls.length) break;
-                contents.push({ role: 'model', parts: r.calls.map(fc => ({ functionCall: fc })) });
+                contents.push({
+                    role: 'model',
+                    parts: r.calls.map(fc => ({ functionCall: fc }))
+                });
                 contents.push({
                     role: 'user',
                     parts: r.calls.map(fc => ({
@@ -1745,18 +1796,71 @@
                 });
                 if (text) text += '\n\n';
             }
-            return text.trim() ? { ok: true, text: text.trim() } : { ok: false, error: 'Gemini 3.5 tidak mengirim teks' };
+            return text.trim()
+                ? { ok: true, text: text.trim() }
+                : { ok: false, error: 'Gemini 3.5 tidak mengirim teks' };
         }
 
-        function liveBubble(html) {
-            const box = document.getElementById('messagesContainer');
-            let el = document.getElementById('liveBubble');
-            if (!el) {
-                box.insertAdjacentHTML('beforeend', '<div class="flex msg-new"><div id="liveBubble" class="max-w-[84%] rounded-[22px] rounded-bl-md bg-[#F7F6FC] border border-[#EFEBF8] px-4 py-3 text-[13px] leading-relaxed"></div></div>');
-                el = document.getElementById('liveBubble');
+        function buildLocalOrchestratorReport(prompt, att) {
+            const label = att ? `${att.isVideo ? 'video' : 'foto'} produk "${att.name}"` : `produk "${prompt}"`;
+            const now = getTimeNow();
+            const sections = {
+                budi: `**Riset Produk & Target Audience:**\n- Produk dianalisa dari ${label}.\n- Target utama: pembeli impulsif TikTok Shop usia 18–35 tahun yang mencari solusi cepat & harga ramah di kantong.\n- Nilai jual utama: manfaat langsung terlihat di 3 detik pertama, mudah didemokan tanpa studio mahal.`,
+                sari: `**3 Hook Anti-Scroll & Skrip 30 Detik:**\n- Hook 1: "Nyesel banget baru nemu barang ini padahal kepake tiap hari!"\n- Hook 2: "Stop scroll kalau kamu masih ngalamin masalah yang sama!"\n- Hook 3: "Cuma segini harganya, tapi kualitasnya bikin kaget."\n- Skrip: **Hook (0–3 dtk)** → **Masalah (3–10 dtk)** → **Demo/Bukti (10–22 dtk)** → **CTA keranjang kuning (22–30 dtk)**.`,
+                tim: `**Ide Angle Konten (3 Variasi):**\n1. Review jujur ala teman (tanpa hard-selling).\n2. Faceless close-up demo fokus pada hasil.\n3. Perbandingan sebelum & sesudah pemakaian.`,
+                raka: `**Caption SEO & Balasan Komentar:**\n- Caption: "Ternyata segampang ini! Buat yang lagi cari solusi praktis, cek langsung di keranjang kuning pojok kiri bawah ya. #tiktokshop #racuntiktok #affiliatetiktok"\n- Balasan komentar: "Link promonya ada di keranjang kuning ya kak, mumpung stok masih aman!"`,
+                strategi: `**Strategi & Target Komisi:**\n- Posting 1–2 variasi hook per hari pada jam prime time (12.00 & 19.30 WIB).\n- Pantau CTR keranjang & evaluasi setelah 24 jam: kalau CTR tinggi, langsung buat 3 varian video baru (SCALE).`
+            };
+            Object.entries(sections).forEach(([id, text]) => {
+                const c = state.chats.find(x => x.id === id);
+                if (c) {
+                    c.messages.push({ id: `org_${id}_${Date.now()}`, role: 'assistant', text: `[Tugas otomatis dari ${getAiDisplayName()}]\n${text}`, time: now, starred: false });
+                    c.unread = (c.unread || 0) + 1;
+                }
+            });
+            return `**Ringkasan Eksekusi Otomatis Tim AI (${label})**\n*Maya sudah mengoordinasikan 5 asisten di belakang layar — ini hasil akhirnya siap pakai:*\n\n---\n**1. Budi • Riset Produk**\n${sections.budi}\n\n**2. Sari • Skrip & Hook**\n${sections.sari}\n\n**3. Tim Konten Viral**\n${sections.tim}\n\n**4. Raka • Caption & SEO**\n${sections.raka}\n\n**5. Strategi & Komisi**\n${sections.strategi}`;
+        }
+
+        async function runMayaOrchestrator(user, onChunk) {
+            const steps = [
+                { id: 'budi', label: 'Budi sedang riset produk & target pembeli...' },
+                { id: 'sari', label: 'Sari sedang meracik hook 3 detik & skrip 30 detik...' },
+                { id: 'tim', label: 'Tim Konten Viral menyusun ide angle video...' },
+                { id: 'raka', label: 'Raka menyiapkan caption SEO & balasan komentar...' },
+                { id: 'strategi', label: 'Strategi & Komisi menghitung langkah eksekusi...' }
+            ];
+            for (const s of steps) {
+                liveBubble(`<div class="space-y-1.5 text-[12.5px]">
+                    <p class="font-extrabold text-brand-700">🤝 Maya AI mengoordinasikan tim otomatis...</p>
+                    <p class="text-muted">${s.label}</p>
+                    <span class="dots"><i></i><i></i><i></i></span>
+                </div>`);
+                await new Promise(r => setTimeout(r, 260));
             }
-            el.innerHTML = html;
-            box.scrollTop = box.scrollHeight;
+
+            if (hasGeminiKey()) {
+                const orchPrompt = `Kamu ${getAiDisplayName()} (CORE ORCHESTRATOR). Pengguna mengirim ${user.video ? 'VIDEO produk' : user.image ? 'FOTO produk' : 'info produk'} dengan pesan: "${user.text}".\n\nKoordinasikan dan hasilkan SATU paket output lengkap dari semua asisten AI berikut dalam format rapi & siap pakai:\n1. **Budi • Riset Produk** (analisa singkat produk, target pembeli, alasan beli)\n2. **Sari • Skrip & Hook** (3 hook anti-scroll 3 detik + skrip TikTok 30 detik lengkap)\n3. **Tim Konten Viral** (3 ide angle konten/video)\n4. **Raka • Caption & SEO** (caption SEO + hashtag + contoh balasan komentar closing)\n5. **Strategi & Komisi** (rekomendasi jam posting, CTA & langkah SCALE)\n\nJangan mengarang angka penjualan atau tren palsu. Tulis padat, langsung eksekusi, enak dibaca dan didengar.`;
+                const r = await callGeminiText(orchPrompt, user.video || user.image || null, onChunk);
+                if (r.ok) {
+                    const now = getTimeNow();
+                    ['budi', 'sari', 'tim', 'raka', 'strategi'].forEach(id => {
+                        const c = state.chats.find(x => x.id === id);
+                        if (c) {
+                            c.messages.push({
+                                id: `org_${id}_${Date.now()}`,
+                                role: 'assistant',
+                                text: `[Log otomatis dari ${getAiDisplayName()}]\nTugas untuk **${user.text.slice(0, 60)}** sudah dikirim & digabung ke laporan akhir di ruang **${getAiDisplayName()}**.`,
+                                time: now,
+                                starred: false
+                            });
+                            c.unread = (c.unread || 0) + 1;
+                        }
+                    });
+                    return { ok: true, text: r.text };
+                }
+                return r;
+            }
+            return { ok: true, text: buildLocalOrchestratorReport(user.text, user.attMeta) };
         }
 
         async function processUserMessage(text) {
@@ -1773,8 +1877,10 @@
             const user = {
                 id: 'u_' + Date.now(),
                 role: 'user',
-                text: trimmed || `Tolong buatkan skrip TikTok Shop untuk foto produk "${att.name}" ini.`,
-                image: att ? att.dataUrl : null,
+                text: trimmed || (att.isVideo ? `Tolong analisa video produk "${att.name}" dan koordinasikan semua asisten AI.` : `Tolong analisa foto produk "${att.name}" dan koordinasikan semua asisten AI.`),
+                image: att && !att.isVideo ? att.dataUrl : null,
+                video: att && att.isVideo ? att.dataUrl : null,
+                attMeta: att ? { name: att.name, isVideo: att.isVideo } : null,
                 time: getTimeNow(),
                 starred: false
             };
@@ -1797,21 +1903,36 @@
                 if (ready) { queueSpeech(ready[0]); spoken += ready[0].length; }
             };
 
+            const shouldOrchestrate = chat.id === 'maya' && state.autoOrchestrator !== false && (att || /produk|skrip|hook|konten|video|foto|jual|affiliate|tiktok|keranjang|analisa/i.test(user.text));
+
             try {
-                if (hasGeminiKey()) {
+                if (shouldOrchestrate) {
                     try {
-                        const r = await callGeminiText(user.text, user.image, onChunk);
+                        const r = await runMayaOrchestrator(user, onChunk);
                         if (r.ok) reply = r.text; else failed = r.error;
                     } catch (e) {
                         failed = e?.message || 'koneksi bermasalah';
                     }
-                }
-                if (!reply) {
-                    reply = (failed ? `⚠️ **Gemini gagal:** ${failed}\n\n*Sementara pakai jawaban lokal.*\n\n` : '') + generateLocalReply(user.text);
+                    if (!reply) {
+                        reply = (failed ? `⚠️ **Gemini gagal:** ${failed}\n\n*Sementara pakai mode tim lokal.*\n\n` : '') + buildLocalOrchestratorReport(user.text, user.attMeta);
+                    }
+                } else {
+                    if (hasGeminiKey()) {
+                        try {
+                            const r = await callGeminiText(user.text, user.video || user.image, onChunk);
+                            if (r.ok) reply = r.text; else failed = r.error;
+                        } catch (e) {
+                            failed = e?.message || 'koneksi bermasalah';
+                        }
+                    }
+                    if (!reply) {
+                        reply = (failed ? `⚠️ **Gemini gagal:** ${failed}\n\n*Sementara pakai jawaban lokal.*\n\n` : '') + generateLocalReply(user.text);
+                    }
                 }
                 chat.messages.push({ id: 'a_' + Date.now(), role: 'assistant', text: reply, time: getTimeNow(), starred: false });
                 persistState();
                 renderAll();
+                if (shouldOrchestrate) showToast('Semua asisten AI selesai! Laporan siap di Maya AI.');
                 if (state.autoVoice !== false && run === speechRun) {
                     if (live && spoken && !failed) queueSpeech(reply.slice(spoken));
                     else speakText(reply);
