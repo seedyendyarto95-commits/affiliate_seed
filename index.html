@@ -1521,7 +1521,7 @@
             }
 
             chat.messages.push({
-                id: 'a_' + (Date.now() + 1),
+                id: 'a_' + Date.now(),
                 role: 'assistant',
                 text: replyText,
                 time: getTimeNow(),
@@ -1534,31 +1534,28 @@
         function handleSendMessage(event) {
             event.preventDefault();
             const input = document.getElementById('chatInput');
-            if (!input) return;
-            const val = input.value;
-            input.value = '';
-            processUserMessage(val);
+            const text = input ? input.value : '';
+            if (input) input.value = '';
+            processUserMessage(text);
         }
 
         function handlePopoverPrompt(event) {
             event.preventDefault();
             const input = document.getElementById('popoverInput');
-            if (!input) return;
-            const val = input.value.trim();
-            if (!val) return;
-            input.value = '';
+            const text = input ? input.value : '';
+            if (input) input.value = '';
             closeAllPopovers();
-            processUserMessage(val);
+            processUserMessage(text);
         }
 
-        function sendQuickPrompt(prompt) {
+        function sendQuickPrompt(promptText) {
             closeAllPopovers();
-            switchView('chats');
-            processUserMessage(prompt);
+            processUserMessage(promptText);
         }
 
-        // 5. SUARA AI NATURAL (Gemini TTS + Fallback Browser)
+        // 5. SUARA AI NATURAL (Gemini TTS + Cache + Fallback Browser)
         let currentAudioObj = null;
+        const ttsAudioCache = new Map();
 
         function base64ToArrayBuffer(base64) {
             const binaryString = atob(base64);
@@ -1622,78 +1619,12 @@
             if (msg) speakText(msg.text);
         }
 
-        async function speakText(raw) {
-            if (currentAudioObj) {
-                currentAudioObj.pause();
-                currentAudioObj = null;
-            }
-            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-
-            const clean = raw
-                .replace(/\*\*/g, '')
-                .replace(/[#*`]/g, '')
-                .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-                .trim();
-            if (!clean) return;
-
-            if (state.apiKey && state.apiKey.trim().length > 10) {
-                try {
-                    showToast('Menyiapkan suara AI Gemini...');
-                    const voiceName = state.aiGender === 'boy' ? 'Puck' : 'Kore';
-                    const promptText = `Bacakan dengan gaya Bahasa Indonesia yang santai, ramah, hangat, dan natural seperti teman kreator TikTok Affiliate:\n${clean}`;
-                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
-                    const response = await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: promptText }] }],
-                            generationConfig: {
-                                responseModalities: ['AUDIO'],
-                                speechConfig: {
-                                    voiceConfig: {
-                                        prebuiltVoiceConfig: { voiceName }
-                                    }
-                                }
-                            },
-                            model: 'gemini-2.5-flash-preview-tts'
-                        })
-                    });
-                    const result = await response.json();
-                    if (!response.ok) {
-                        const errMsg = result?.error?.message || 'Gemini TTS ditolak';
-                        showToast(`Gemini TTS gagal (${errMsg}). Pakai suara HP.`);
-                    }
-                    const part = result?.candidates?.[0]?.content?.parts?.[0];
-                    const audioData = part?.inlineData?.data;
-                    const mimeType = part?.inlineData?.mimeType || '';
-
-                    if (audioData && mimeType.startsWith('audio/')) {
-                        const rateMatch = mimeType.match(/rate=(\d+)/);
-                        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-                        const pcmData = base64ToArrayBuffer(audioData);
-                        const pcm16 = new Int16Array(pcmData);
-                        const wavBlob = pcmToWav(pcm16, sampleRate);
-                        const audioUrl = URL.createObjectURL(wavBlob);
-
-                        currentAudioObj = new Audio(audioUrl);
-                        currentAudioObj.onplay = () => setSpeakingVisual(true);
-                        currentAudioObj.onended = currentAudioObj.onerror = () => {
-                            setSpeakingVisual(false);
-                            URL.revokeObjectURL(audioUrl);
-                        };
-                        await currentAudioObj.play();
-                        return;
-                    }
-                } catch (err) {
-                    showToast('Koneksi Gemini TTS gagal, pakai suara HP.');
-                }
-            }
-
+        function playBrowserSpeech(cleanText) {
             if (!('speechSynthesis' in window)) {
                 showToast('Browser tidak mendukung suara otomatis.');
                 return;
             }
-            const u = new SpeechSynthesisUtterance(clean);
+            const u = new SpeechSynthesisUtterance(cleanText);
             u.lang = 'id-ID';
             const voices = window.speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('id'));
             if (voices.length > 0) {
@@ -1705,10 +1636,114 @@
                 u.voice = preferred || voices[0];
             }
             u.pitch = state.aiGender === 'boy' ? 0.94 : 1.06;
-            u.rate = 0.98;
+            u.rate = 1.02;
             u.onstart = () => setSpeakingVisual(true);
             u.onend = u.onerror = () => setSpeakingVisual(false);
             window.speechSynthesis.speak(u);
+        }
+
+        async function playAudioBlob(blob) {
+            const audioUrl = URL.createObjectURL(blob);
+            currentAudioObj = new Audio(audioUrl);
+            currentAudioObj.onplay = () => setSpeakingVisual(true);
+            currentAudioObj.onended = currentAudioObj.onerror = () => {
+                setSpeakingVisual(false);
+                URL.revokeObjectURL(audioUrl);
+            };
+            await currentAudioObj.play();
+        }
+
+        async function speakText(raw) {
+            if (currentAudioObj) {
+                currentAudioObj.pause();
+                currentAudioObj = null;
+            }
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            let clean = raw
+                .replace(/\*\*/g, '')
+                .replace(/[#*`]/g, '')
+                .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!clean) return;
+
+            // Batasi panjang teks agar TTS tidak lama di HP
+            if (clean.length > 360) {
+                clean = clean.slice(0, 360).replace(/\s+\S*$/, '') + '.';
+            }
+
+            const voiceName = state.aiGender === 'boy' ? 'Puck' : 'Kore';
+            const cacheKey = `${voiceName}:${clean}`;
+
+            // 1. Cek cache audio dulu (instan tanpa delay)
+            if (ttsAudioCache.has(cacheKey)) {
+                try {
+                    await playAudioBlob(ttsAudioCache.get(cacheKey));
+                    return;
+                } catch (_) {
+                    ttsAudioCache.delete(cacheKey);
+                }
+            }
+
+            // 2. Coba Gemini TTS dengan timeout 6 detik agar tidak menggantung
+            if (state.apiKey && state.apiKey.trim().length > 10) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 6000);
+                try {
+                    showToast('Menyiapkan suara (maks 6 dtk)...');
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        signal: controller.signal,
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: clean }] }],
+                            generationConfig: {
+                                responseModalities: ['AUDIO'],
+                                speechConfig: {
+                                    voiceConfig: {
+                                        prebuiltVoiceConfig: { voiceName }
+                                    }
+                                }
+                            }
+                        })
+                    });
+                    clearTimeout(timer);
+
+                    const result = await response.json();
+                    const part = result?.candidates?.[0]?.content?.parts?.[0];
+                    const audioData = part?.inlineData?.data;
+                    const mimeType = part?.inlineData?.mimeType || '';
+
+                    if (response.ok && audioData && mimeType.startsWith('audio/')) {
+                        const rateMatch = mimeType.match(/rate=(\d+)/);
+                        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                        const pcmData = base64ToArrayBuffer(audioData);
+                        const pcm16 = new Int16Array(pcmData);
+                        const wavBlob = pcmToWav(pcm16, sampleRate);
+
+                        if (ttsAudioCache.size >= 25) {
+                            const firstKey = ttsAudioCache.keys().next().value;
+                            ttsAudioCache.delete(firstKey);
+                        }
+                        ttsAudioCache.set(cacheKey, wavBlob);
+
+                        await playAudioBlob(wavBlob);
+                        return;
+                    }
+                    if (!response.ok) {
+                        const errMsg = result?.error?.message || `HTTP ${response.status}`;
+                        showToast(`TTS gagal (${errMsg}), pakai suara cepat HP.`);
+                    }
+                } catch (err) {
+                    clearTimeout(timer);
+                    showToast(err?.name === 'AbortError' ? 'TTS lambat, pakai suara cepat HP.' : 'Koneksi TTS gagal, pakai suara HP.');
+                }
+            }
+
+            // 3. Fallback suara browser langsung
+            playBrowserSpeech(clean);
         }
 
         // 6. AKSI PESAN, PRODUK, KAMPANYE, MODAL
@@ -1823,23 +1858,41 @@
             if (val) {
                 state.apiKey = val;
                 persistState();
+                renderAll();
             }
             if (!state.apiKey || state.apiKey.trim().length < 10) {
                 return showToast('Tempel API Key Gemini dulu ya!');
             }
             showToast('Mengetes koneksi Gemini...');
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 10000);
             try {
-                const res = await callGeminiText('Balas dengan 1 kalimat singkat: Koneksi Gemini sukses.');
+                const key = state.apiKey.trim();
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: 'Balas dengan 1 kalimat singkat: Koneksi Gemini sukses.' }] }]
+                    })
+                });
+                clearTimeout(timer);
+                const data = await res.json();
                 if (res.ok) {
-                    document.getElementById('apiStatusText').textContent = 'Status: Terhubung ke Gemini (' + res.text.slice(0, 60) + ')';
+                    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'OK';
+                    document.getElementById('apiStatusText').textContent = 'Status: Terhubung ke Gemini 2.5 Flash (' + reply.trim().slice(0, 70) + ')';
                     showToast('Koneksi Gemini sukses!');
                 } else {
-                    document.getElementById('apiStatusText').textContent = 'Status: Gagal — ' + res.error;
-                    showToast('Gagal: ' + res.error);
+                    const errMsg = data?.error?.message || `HTTP ${res.status}`;
+                    document.getElementById('apiStatusText').textContent = 'Status: Gagal — ' + errMsg;
+                    showToast('Gagal: ' + errMsg);
                 }
             } catch (e) {
-                document.getElementById('apiStatusText').textContent = 'Status: Gagal menghubungi server Gemini.';
-                showToast('Gagal menghubungi Gemini.');
+                clearTimeout(timer);
+                const msg = e?.name === 'AbortError' ? 'Timeout (10 dtk)' : 'Gagal menghubungi server Gemini.';
+                document.getElementById('apiStatusText').textContent = 'Status: ' + msg;
+                showToast(msg);
             }
         }
 
