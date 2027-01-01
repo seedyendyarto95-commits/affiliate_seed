@@ -2143,7 +2143,7 @@ async function fetchTts(text, signal) {
     if (ttsAudioCache.has(k)) return ttsAudioCache.get(k);
     const res = await fetch(API + TTS_MODEL + ':generateContent', {
         method: 'POST', signal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.apiKey.trim() },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.geminiKey },
         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text }] }], generationConfig: {
             responseModalities: ['AUDIO'],
             responseFormat: { audio: { mimeType: 'AUDIO_L16', sampleRate: 24000 } },
@@ -2160,7 +2160,7 @@ async function fetchTts(text, signal) {
 async function speakText(raw) {
     stopSpeech();
     const run = speechRun, parts = splitSpeech(raw);
-    if (!state.hdVoice || !hasKey()) return queueSpeech(raw);
+    if (!state.hdVoice || !state.geminiKey) return queueSpeech(raw);
     ttsAbort = new AbortController();
     showToast('Menyiapkan suara HD…');
     let i = 0, next = null;
@@ -2239,7 +2239,7 @@ async function processUserMessage(text) {
     const isHere = () => state.activeChatId === chat.id;
     if (isHere()) liveBubble('<span class="dots"><i></i><i></i><i></i></span>');
 
-    const run = speechRun, live = state.autoVoice !== false && !(state.hdVoice && hasKey());
+    const run = speechRun, live = state.autoVoice !== false && !(state.hdVoice && state.geminiKey);
     let spoken = 0, reply = '', failed = '';
     const onChunk = full => {
         if (isHere()) liveBubble(formatMarkdown(full));
@@ -2254,7 +2254,7 @@ async function processUserMessage(text) {
                 if (r.ok) reply = r.text; else failed = r.error;
             } catch (e) { failed = 'koneksi bermasalah'; }
         }
-        if (!reply) reply = (failed ? `⚠️ **Gemini gagal:** ${failed}\n\n*Sementara pakai jawaban lokal.*\n\n` : '') + generateLocalReply(user.text);
+        if (!reply) reply = (failed ? `⚠️ **Claude gagal:** ${failed}\n\n*Sementara pakai jawaban lokal.*\n\n` : '') + generateLocalReply(user.text);
         chat.messages.push({ id: 'a_' + Date.now(), role: 'assistant', text: reply, time: getTimeNow(), starred: false });
         persistState(); renderAll();
         if (state.autoVoice !== false && run === speechRun) {
@@ -2284,7 +2284,7 @@ switchView = function (v) {
 function toggleVoiceOpt(key) {
     state[key] = key === 'autoVoice' ? state.autoVoice === false : !state.hdVoice;
     persistState(); stopSpeech(); paintVoiceOpts();
-    if (key === 'hdVoice' && state.hdVoice && !hasKey()) showToast('Suara HD butuh API Key Gemini di Pengaturan.');
+    if (key === 'hdVoice' && state.hdVoice && !state.geminiKey) showToast('Suara HD butuh API Key Gemini di Pengaturan.');
 }
 function paintVoiceOpts() {
     document.querySelectorAll('[data-vopt]').forEach(b => {
@@ -2299,6 +2299,98 @@ function paintVoiceOpts() {
 });
 paintVoiceOpts();
 if ('speechSynthesis' in window) speechSynthesis.getVoices();
+</script>
+<script>
+/* ===== Otak AI: Claude (agent) ===== */
+const CLAUDE_MODEL = 'claude-sonnet-5-6'; // lebih cepat & hemat: 'claude-haiku-5-5'
+const TOOLS = [
+ { name: 'simpan_produk', description: 'Simpan produk ke Bank Produk. Pakai hanya kalau pengguna minta disimpan.', input_schema: { type: 'object', properties: { nama: { type: 'string' }, harga: { type: 'string' }, komisi: { type: 'string' }, link: { type: 'string' } }, required: ['nama'] } },
+ { name: 'buat_kampanye', description: 'Buat ruang kampanye baru. Pakai hanya kalau pengguna minta.', input_schema: { type: 'object', properties: { nama: { type: 'string' }, fokus: { type: 'string' } }, required: ['nama'] } }
+];
+function runTool(name, a) {
+    if (name === 'simpan_produk') {
+        state.products.unshift({ id: 'p_' + Date.now(), name: a.nama, price: a.harga || '-', commission: a.komisi || '-', link: a.link || '' });
+    } else if (name === 'buat_kampanye') {
+        state.chats.unshift({ id: 'c_' + Date.now(), name: a.nama, role: a.fokus || 'Kampanye TikTok', bio: a.fokus || '', avatarType: 'main', pinned: false, archived: false, unread: 0, messages: [] });
+    } else return 'Alat tidak dikenal';
+    persistState(); renderAll(); showToast(name === 'simpan_produk' ? 'Produk disimpan' : 'Kampanye dibuat');
+    return 'Berhasil';
+}
+async function claudeStream(body, onText) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: {
+        'content-type': 'application/json', 'x-api-key': (state.apiKey || '').trim(),
+        'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ ...body, stream: true }) });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d?.error?.message || 'HTTP ' + res.status); }
+    const reader = res.body.getReader(), dec = new TextDecoder(), blocks = [];
+    let buf = '', stop = '';
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split('\n'); buf = lines.pop();
+        for (const l of lines) {
+            if (!l.startsWith('data:')) continue;
+            const e = JSON.parse(l.slice(5));
+            if (e.type === 'error') throw new Error(e.error?.message || 'Stream error');
+            if (e.type === 'content_block_start') blocks[e.index] = { ...e.content_block };
+            if (e.type === 'content_block_delta') {
+                const b = blocks[e.index], d = e.delta;
+                if (d.type === 'text_delta') { b.text += d.text; onText(d.text); }
+                if (d.type === 'input_json_delta') b.json = (b.json || '') + d.partial_json;
+                if (d.type === 'thinking_delta') b.thinking += d.thinking;
+                if (d.type === 'signature_delta') b.signature = d.signature;
+            }
+            if (e.type === 'message_delta') stop = e.delta.stop_reason || stop;
+        }
+    }
+    blocks.forEach(b => { if (b.type === 'tool_use') { b.input = JSON.parse(b.json || '{}'); delete b.json; } });
+    return { blocks, stop };
+}
+/* Nama lama dipertahankan supaya fitur lain (chat & analisa TikTok) otomatis pakai Claude */
+callGeminiText = async function (prompt, image = null, onChunk = null) {
+    const chat = getActiveChat();
+    let past = (chat?.messages || []).slice(-13);
+    if (past.length && past[past.length - 1].text === prompt) past.pop();
+    const messages = past.filter(m => m.text && !m.text.startsWith('⚠️')).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }));
+    while (messages[0]?.role === 'assistant') messages.shift();
+    const img = (image || '').match(/^data:(image\/(?:png|jpeg|gif|webp));base64,(.+)$/);
+    messages.push({ role: 'user', content: img ? [{ type: 'image', source: { type: 'base64', media_type: img[1], data: img[2] } }, { type: 'text', text: prompt }] : prompt });
+    const system = `Kamu ${getAiDisplayName()}, partner TikTok Affiliate pengguna. Ngobrol seperti teman dekat yang jago jualan: bahasa Indonesia sehari-hari, hangat, luwes, ikuti gaya bicara dia. Jawab sesuai kebutuhan: sapaan cukup singkat, skrip boleh lengkap. Hindari pembuka basa-basi dan daftar kaku kalau cukup diobrolin. Jangan mengarang data tren atau penjualan. Jawabanmu dibacakan dengan suara, jadi tulis kalimat yang enak didengar.`;
+    let text = '';
+    for (let turn = 0; turn < 4; turn++) {
+        const r = await claudeStream({ model: CLAUDE_MODEL, max_tokens: 4000, output_config: { effort: 'low' }, system, tools: TOOLS, messages }, d => { text += d; if (onChunk) onChunk(text); });
+        if (r.stop !== 'tool_use') break;
+        messages.push({ role: 'assistant', content: r.blocks.filter(Boolean) });
+        messages.push({ role: 'user', content: r.blocks.filter(b => b?.type === 'tool_use').map(b => ({ type: 'tool_result', tool_use_id: b.id, content: runTool(b.name, b.input) })) });
+        if (text) text += '\n\n';
+    }
+    return text.trim() ? { ok: true, text: text.trim() } : { ok: false, error: 'Claude tidak mengirim teks' };
+};
+testApiKey = async function () {
+    saveApiKey();
+    const out = document.getElementById('apiStatusText');
+    out.textContent = 'Mengetes koneksi Claude…';
+    try {
+        await claudeStream({ model: CLAUDE_MODEL, max_tokens: 200, output_config: { effort: 'low' }, messages: [{ role: 'user', content: 'Balas: oke' }] }, () => {});
+        out.textContent = 'Status: Claude tersambung.';
+    } catch (e) { out.textContent = 'Status: gagal. ' + e.message; }
+};
+/* Pindahkan key Gemini lama supaya hanya dipakai untuk Suara HD */
+if ((state.apiKey || '').startsWith('AIza')) { state.geminiKey = state.apiKey; state.apiKey = ''; persistState(); }
+const keyInput = document.getElementById('apiKeyInput');
+keyInput.value = state.apiKey || ''; keyInput.placeholder = 'sk-ant-...';
+const card = keyInput.parentElement;
+card.querySelector('h3').textContent = 'API Key Claude';
+card.querySelector('p').textContent = 'Tempel API key dari Claude Console, lalu tes. Key tersimpan di browser ini, jangan ditulis di dalam file.';
+card.querySelectorAll('button')[1].textContent = 'Tes Koneksi Claude';
+card.insertAdjacentHTML('beforeend', '<input type="password" placeholder="API key Gemini (opsional, khusus Suara HD)" class="w-full px-4 py-2.5 rounded-2xl bg-[#F7F6FC] border border-[#EFEBF8] text-xs" onchange="state.geminiKey=this.value.trim();persistState();showToast(\'Key suara disimpan\')">');
+const baseAll = renderAll;
+renderAll = function () {
+    baseAll();
+    document.getElementById('aiModeBadge').textContent = hasKey() ? 'Claude aktif' : 'Mode Lokal (jawaban template)';
+    document.getElementById('apiStatusText').textContent = hasKey() ? 'Status: API key Claude tersimpan.' : 'Status: belum ada API key Claude (mode lokal, jawaban template).';
+};
+renderAll();
 </script>
 </body>
 </html>
