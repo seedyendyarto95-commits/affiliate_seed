@@ -1235,119 +1235,185 @@
         }
 
         function handleFileSelect(event) {
-            const file = event.target.files[0];
+            const file = event.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = e => {
-                pendingAttachment = { name: file.name, dataUrl: e.target.result };
-                document.getElementById('attachmentPreviewImg').src = e.target.result;
-                document.getElementById('attachmentPreviewName').textContent = file.name;
-                document.getElementById('attachmentPreviewBar').classList.remove('hidden');
+            reader.onload = (e) => {
+                pendingAttachment = {
+                    name: file.name,
+                    dataUrl: e.target.result
+                };
+                const bar = document.getElementById('attachmentPreviewBar');
+                const img = document.getElementById('attachmentPreviewImg');
+                const name = document.getElementById('attachmentPreviewName');
+                if (img) img.src = pendingAttachment.dataUrl;
+                if (name) name.textContent = file.name;
+                if (bar) bar.classList.remove('hidden');
             };
             reader.readAsDataURL(file);
+            event.target.value = '';
         }
 
         function clearAttachment() {
             pendingAttachment = null;
-            document.getElementById('fileInput').value = '';
-            document.getElementById('attachmentPreviewBar').classList.add('hidden');
+            const bar = document.getElementById('attachmentPreviewBar');
+            const img = document.getElementById('attachmentPreviewImg');
+            if (img) img.src = '';
+            if (bar) bar.classList.add('hidden');
         }
 
-        function handleSendMessage(e) {
-            e.preventDefault();
-            const input = document.getElementById('chatInput');
-            const text = input.value.trim();
-            if (!text && !pendingAttachment) return;
-            input.value = '';
-            const attachment = pendingAttachment;
-            clearAttachment();
-            pushUserMessageAndReply(text || 'Tolong buatkan skrip TikTok FYP dari foto produk ini.', attachment);
+        function getTimeNow() {
+            return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         }
 
-        function handlePopoverPrompt(e) {
-            e.preventDefault();
-            const input = document.getElementById('popoverInput');
-            const text = input.value.trim();
-            if (!text) return;
-            input.value = '';
-            closeAllPopovers();
-            sendQuickPrompt(text);
-        }
-
-        function sendQuickPrompt(prompt) {
-            state.activeView = 'chats';
-            if (window.innerWidth < 768) {
-                document.getElementById('chatListPanel').classList.add('hidden');
-                document.getElementById('chatRoomPanel').classList.remove('hidden');
-                document.getElementById('chatRoomPanel').classList.add('flex');
+        function generateLocalReply(prompt) {
+            const p = (prompt || '').toLowerCase();
+            if (p.includes('ide produk') || p.includes('viral') || p.includes('riset')) {
+                return `Ini 3 ide produk **TikTok Shop** yang gampang FYP:\n\n1. **Lampu Meja LED Minimalis** — visual estetik, cocok untuk konten faceless kamar/meja kerja.\n2. **Serum Vitamin C / Sunscreen Travel** — repeat order tinggi, mudah dibuatkan review jujur.\n3. **Alat Pembersih / Organizer Dapur Unik** — masalahnya langsung terlihat di 3 detik pertama.\n\nMau aku buatkan skrip 30 detiknya untuk salah satu produk di atas?`;
             }
-            closeAllPopovers();
-            pushUserMessageAndReply(prompt, null);
+            if (p.includes('hook') || p.includes('pembuka')) {
+                return `Ini 5 **Hook Anti-Scroll** 3 detik pertama:\n\n1. "Nyesel banget baru tahu barang ini sekarang…"\n2. "Kalau kamu masih ngelakuin cara lama ini, stop dulu!"\n3. "Cuma modal di bawah 100 ribu, hasilnya kayak gini?"\n4. "Jujur awalnya skeptis, ternyata kepake banget tiap hari."\n5. "Ini alasan kenapa barang ini sering banget sold out di keranjang kuning."\n\nPilih nomor berapa yang mau langsung kita lanjut jadi skrip?`;
+            }
+            if (p.includes('skrip') || p.includes('video') || p.includes('30 detik')) {
+                return `**Skrip TikTok 30 Detik (Siap Rekam):**\n\n- **Hook (0–3 dtk):** "Nyesel banget baru nemu produk ini padahal murah banget!"\n- **Masalah (3–10 dtk):** "Dulu tiap hari ribet banget gara-gara masalah yang sama terus."\n- **Solusi & Demo (10–22 dtk):** "Pas coba pakai produk ini, langsung kerasa bedanya. Praktis, rapi, dan awet."\n- **CTA (22–30 dtk):** "Mumpung stoknya masih aman, cek langsung di keranjang kuning pojok kiri bawah ya!"`;
+            }
+            return `Siap bro! Aku tangkap maksudmu soal **"${prompt}"**.\n\nSaran eksekusi cepat untuk **TikTok Affiliate**:\n1. Buka video dengan **Hook 3 detik** yang langsung tunjukkan masalah atau hasil.\n2. Gunakan bahasa santai seperti cerita ke teman (bukan bahasa iklan kaku).\n3. Tutup dengan ajakan cek **keranjang kuning** secara halus.\n\n*(Tip: Jika ingin jawaban AI penuh dari Google Gemini, tempel API Key kamu di menu Pengaturan.)*`;
         }
 
-        function pushUserMessageAndReply(text, attachment) {
+        async function processUserMessage(text) {
             const chat = getActiveChat();
             if (!chat) return;
-            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-            chat.messages.push({
+            const trimmed = (text || '').trim();
+            if (!trimmed && !pendingAttachment) return;
+
+            const attachment = pendingAttachment;
+            const userMsg = {
                 id: 'u_' + Date.now(),
                 role: 'user',
-                text,
+                text: trimmed || `Tolong buatkan skrip TikTok Shop untuk foto produk "${attachment.name}" ini.`,
                 image: attachment ? attachment.dataUrl : null,
-                time,
+                time: getTimeNow(),
+                starred: false
+            };
+            chat.messages.push(userMsg);
+            clearAttachment();
+            state.activeView = 'chats';
+            persistState();
+            renderAll();
+
+            // Jawaban AI (Gemini jika API Key tersedia, fallback lokal jika tidak)
+            let replyText = '';
+            if (state.apiKey && state.apiKey.trim().length > 10) {
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{
+                                    text: `Kamu adalah ${getAiDisplayName()}, asisten pribadi TikTok Affiliate yang santai, praktis, dan berbahasa Indonesia. Jawab ringkas dan langsung bisa dipakai:\n${userMsg.text}`
+                                }]
+                            }]
+                        })
+                    });
+                    const data = await res.json();
+                    replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                } catch (e) {
+                    replyText = '';
+                }
+            }
+            if (!replyText) {
+                replyText = generateLocalReply(userMsg.text);
+            }
+
+            chat.messages.push({
+                id: 'a_' + (Date.now() + 1),
+                role: 'assistant',
+                text: replyText,
+                time: getTimeNow(),
                 starred: false
             });
             persistState();
             renderAll();
-
-            // Jawaban pintar otomatis (tanpa perlu API key, atau pakai Gemini jika user isi API key)
-            setTimeout(async () => {
-                const replyText = await generateSmartReply(text, chat.name, Boolean(attachment));
-                chat.messages.push({
-                    id: 'a_' + Date.now(),
-                    role: 'assistant',
-                    text: replyText,
-                    time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-                    starred: false
-                });
-                persistState();
-                renderAll();
-            }, 420);
         }
 
-        async function generateSmartReply(prompt, agentName, hasImage) {
-            // Jika user mengisi Gemini API Key sendiri
-            if (state.apiKey && state.apiKey.trim().length > 10) {
-                try {
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: `Kamu adalah ${agentName}, asisten pribadi TikTok Affiliate Indonesia yang santai, praktis, dan fokus membantu menghasilkan komisi. Jawab singkat dan siap pakai.\n\nPermintaan user: ${prompt}` }] }]
-                        })
-                    });
-                    const data = await res.json();
-                    const candidate = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (candidate) return candidate;
-                } catch (err) {
-                    // Fallback ke generator lokal
+        function handleSendMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById('chatInput');
+            if (!input) return;
+            const val = input.value;
+            input.value = '';
+            processUserMessage(val);
+        }
+
+        function handlePopoverPrompt(event) {
+            event.preventDefault();
+            const input = document.getElementById('popoverInput');
+            if (!input) return;
+            const val = input.value.trim();
+            if (!val) return;
+            input.value = '';
+            closeAllPopovers();
+            processUserMessage(val);
+        }
+
+        function sendQuickPrompt(prompt) {
+            closeAllPopovers();
+            switchView('chats');
+            processUserMessage(prompt);
+        }
+
+        // 5. SUARA AI NATURAL (Gemini TTS + Fallback Browser)
+        let currentAudioObj = null;
+
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+            const view = new DataView(buffer);
+            const writeString = (offset, str) => {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
                 }
+            };
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + pcm16.length * 2, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, pcm16.length * 2, true);
+            let offset = 44;
+            for (let i = 0; i < pcm16.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16[i], true);
             }
-
-            const p = prompt.toLowerCase();
-            if (hasImage) {
-                return `Oke foto produknya sudah masuk! 📸 Ini rancangan cepat buat TikTok:\n\n**1. Hook 3 Detik:**\n"Awalnya aku kira produk ini biasa aja, tapi pas dicoba hasilnya bikin kaget!"\n\n**2. Isi (15–20 detik):**\n- Tunjukkan detail produk dari dekat (close-up 2 detik).\n- Jelaskan 1 masalah utama yang langsung beres pakai produk ini.\n- Sebutkan kelebihannya dibanding produk biasa.\n\n**3. CTA Keranjang Kuning:**\n"Mumpung stok & promo masih ada, langsung cek keranjang kuning pojok kiri bawah ya!"`;
-            }
-            if (p.includes('hook')) {
-                return `Ini **7 Hook Anti-Scroll** siap pakai buat TikTok:\n1. "Jangan checkout ini sebelum kamu lihat hasil aslinya…"\n2. "Nyesel baru tahu barang sekecil ini ternyata sepenting itu!"\n3. "Cuma modal receh tapi bikin hidup jauh lebih praktis."\n4. "Bandingin yang murah vs yang ini, bedanya kelihatan banget."\n5. "Komen 'MAU' kalau kamu juga sering ngalamin masalah ini."\n6. "Top 1 barang paling sering aku pakai minggu ini."\n7. "Serius, kenapa dari dulu nggak ada yang kasih tahu ini?"`;
-            }
-            if (p.includes('produk') || p.includes('riset') || p.includes('viral')) {
-                return `Ini **3 Kategori Produk TikTok Shop** yang gampang pecah telur buat pemula:\n\n1. **Alat Rumah Tangga Mini** — masalah langsung terlihat di 2 detik pertama.\n2. **Aksesoris Meja / HP** — gampang direkam *faceless* pakai kamera HP saja.\n3. **Skincare Daily** — repeat order tinggi & cocok format review jujur.\n\nTips: pilih produk harga **Rp 25.000 – Rp 99.000** dengan komisi minimal **10%**.`;
-            }
-            return `Siap bro! Untuk *"${prompt.slice(0, 70)}"*, ini kerangka eksekusi cepatnya:\n\n- **Hook (0–3 dtk):** Mulai dari masalah nyata penonton atau hasil akhir yang bikin penasaran.\n- **Solusi (3–22 dtk):** Demo langsung produknya dengan cahaya terang, kalimat santai seperti ngobrol ke teman.\n- **CTA (22–30 dtk):** Arahkan ke **keranjang kuning** dengan alasan promo/stok terbatas.\n\nMau aku bikinkan versi **caption SEO + hashtag** sekalian?`;
+            return new Blob([view], { type: 'audio/wav' });
         }
 
-        // 5. SUARA AI (Speech Synthesis)
+        function setSpeakingVisual(active) {
+            const topAvatar = document.getElementById('topRightAiBtn');
+            const rightAvatar = document.getElementById('rightPanelAvatar');
+            if (!topAvatar || !rightAvatar) return;
+            topAvatar.classList.toggle('is-speaking', active);
+            topAvatar.classList.toggle('avatar-speaking-ring', active);
+            rightAvatar.classList.toggle('is-speaking', active);
+        }
+
         function speakLastAssistantMessage() {
             const chat = getActiveChat();
             if (!chat) return;
@@ -1363,28 +1429,91 @@
             if (msg) speakText(msg.text);
         }
 
-        function speakText(raw) {
+        async function speakText(raw) {
+            // Hentikan audio sebelumnya jika masih berjalan
+            if (currentAudioObj) {
+                currentAudioObj.pause();
+                currentAudioObj = null;
+            }
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            const clean = raw
+                .replace(/\*\*/g, '')
+                .replace(/[#*`]/g, '')
+                .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+                .trim();
+            if (!clean) return;
+
+            // Jika API Key diisi di Pengaturan, gunakan suara AI natural Gemini TTS
+            if (state.apiKey && state.apiKey.trim().length > 10) {
+                try {
+                    showToast('Menyiapkan suara AI natural...');
+                    const voiceName = state.aiGender === 'boy' ? 'Puck' : 'Kore';
+                    const promptText = `Bacakan dengan gaya Bahasa Indonesia yang santai, ramah, hangat, dan natural seperti teman kreator TikTok Affiliate:\n${clean}`;
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: promptText }] }],
+                            generationConfig: {
+                                responseModalities: ['AUDIO'],
+                                speechConfig: {
+                                    voiceConfig: {
+                                        prebuiltVoiceConfig: { voiceName }
+                                    }
+                                }
+                            },
+                            model: 'gemini-2.5-flash-preview-tts'
+                        })
+                    });
+                    const result = await response.json();
+                    const part = result?.candidates?.[0]?.content?.parts?.[0];
+                    const audioData = part?.inlineData?.data;
+                    const mimeType = part?.inlineData?.mimeType || '';
+
+                    if (audioData && mimeType.startsWith('audio/')) {
+                        const rateMatch = mimeType.match(/rate=(\d+)/);
+                        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                        const pcmData = base64ToArrayBuffer(audioData);
+                        const pcm16 = new Int16Array(pcmData);
+                        const wavBlob = pcmToWav(pcm16, sampleRate);
+                        const audioUrl = URL.createObjectURL(wavBlob);
+
+                        currentAudioObj = new Audio(audioUrl);
+                        currentAudioObj.onplay = () => setSpeakingVisual(true);
+                        currentAudioObj.onended = currentAudioObj.onerror = () => {
+                            setSpeakingVisual(false);
+                            URL.revokeObjectURL(audioUrl);
+                        };
+                        await currentAudioObj.play();
+                        return;
+                    }
+                } catch (err) {
+                    // Lanjut ke fallback suara browser di bawah
+                }
+            }
+
+            // Fallback: Suara browser HP dengan pengaturan intonasi lebih halus
             if (!('speechSynthesis' in window)) {
                 showToast('Browser tidak mendukung suara otomatis.');
                 return;
             }
-            window.speechSynthesis.cancel();
-            const clean = raw.replace(/\*\*/g, '').replace(/[#*`]/g, '');
             const u = new SpeechSynthesisUtterance(clean);
             u.lang = 'id-ID';
-            u.pitch = state.aiGender === 'boy' ? 0.88 : 1.12;
-            u.rate = 1.02;
-
-            const topAvatar = document.getElementById('topRightAiBtn');
-            const rightAvatar = document.getElementById('rightPanelAvatar');
-            u.onstart = () => {
-                topAvatar.classList.add('is-speaking', 'avatar-speaking-ring');
-                rightAvatar.classList.add('is-speaking');
-            };
-            u.onend = u.onerror = () => {
-                topAvatar.classList.remove('is-speaking', 'avatar-speaking-ring');
-                rightAvatar.classList.remove('is-speaking');
-            };
+            const voices = window.speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('id'));
+            if (voices.length > 0) {
+                const preferred = voices.find(v =>
+                    state.aiGender === 'boy'
+                        ? /male|ardi|damar|budi/i.test(v.name)
+                        : /female|gadis|indonesian|google/i.test(v.name)
+                );
+                u.voice = preferred || voices[0];
+            }
+            u.pitch = state.aiGender === 'boy' ? 0.94 : 1.06;
+            u.rate = 0.98;
+            u.onstart = () => setSpeakingVisual(true);
+            u.onend = u.onerror = () => setSpeakingVisual(false);
             window.speechSynthesis.speak(u);
         }
 
